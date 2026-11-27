@@ -1,8 +1,13 @@
 import axios from 'axios';
 import { useAuthStore } from '@/features/auth/authStore';
 
+const BACKEND_URL =
+  import.meta.env.VITE_BACKEND_URL ||
+  import.meta.env.VITE_API_URL?.replace(/\/api\/?$/, '') ||
+  '';
+
 export const api = axios.create({
-  baseURL: '/api/v1',
+  baseURL: BACKEND_URL ? `${BACKEND_URL}/api/v1` : '/api/v1',
   withCredentials: true, // Send httpOnly refresh token cookie
   headers: {
     'Content-Type': 'application/json',

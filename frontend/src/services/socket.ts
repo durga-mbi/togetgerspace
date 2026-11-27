@@ -5,7 +5,8 @@ import { ensureAuthToken } from './api';
 let socket: Socket | null = null;
 
 // Connect via relative proxy in dev or explicitly configured URL
-const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || '';
+const BACKEND_URL =
+  import.meta.env.VITE_BACKEND_URL || import.meta.env.VITE_SOCKET_URL || '';
 
 export const getSocket = (): Socket | null => socket;
 
