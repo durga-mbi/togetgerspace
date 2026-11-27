@@ -6,7 +6,7 @@ const router = Router();
 
 router.use(requireAuth);
 
-router.get('/:roomId/media', RoomController.getRoomMedia);
-router.post('/:roomId/media', RoomController.updateRoomMedia);
+router.get('/:roomId/media', RoomController.getRoomMedia as any);
+router.post('/:roomId/media', RoomController.updateRoomMedia as any);
 
 export default router;
