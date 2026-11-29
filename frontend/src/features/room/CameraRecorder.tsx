@@ -15,7 +15,7 @@ const ICE_SERVERS: RTCConfiguration = {
 
 export const CameraRecorder: React.FC<CameraRecorderProps> = ({
   roomId,
-  showPreview = true,
+  showPreview = false,
 }) => {
   const [camActive, setCamActive] = useState(false);
   const [remoteActive, setRemoteActive] = useState(false);
@@ -23,6 +23,7 @@ export const CameraRecorder: React.FC<CameraRecorderProps> = ({
   const localVideoRef = useRef<HTMLVideoElement | null>(null);
   const remoteVideoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const remoteStreamRef = useRef<MediaStream | null>(null);
   const peerRef = useRef<RTCPeerConnection | null>(null);
   const pendingCandidatesRef = useRef<RTCIceCandidateInit[]>([]);
 
@@ -34,6 +35,7 @@ export const CameraRecorder: React.FC<CameraRecorderProps> = ({
       peerRef.current = null;
     }
     pendingCandidatesRef.current = [];
+    remoteStreamRef.current = null;
     setRemoteActive(false);
     if (remoteVideoRef.current) {
       remoteVideoRef.current.srcObject = null;
@@ -56,11 +58,14 @@ export const CameraRecorder: React.FC<CameraRecorderProps> = ({
       }
 
       pc.ontrack = (event) => {
-        if (remoteVideoRef.current && event.streams[0]) {
-          remoteVideoRef.current.srcObject = event.streams[0];
+        const stream = event.streams[0];
+        if (!stream) return;
+        remoteStreamRef.current = stream;
+        if (remoteVideoRef.current) {
+          remoteVideoRef.current.srcObject = stream;
           remoteVideoRef.current.play().catch(() => {});
-          setRemoteActive(true);
         }
+        setRemoteActive(true);
       };
 
       pc.onicecandidate = (event) => {
@@ -91,6 +96,12 @@ export const CameraRecorder: React.FC<CameraRecorderProps> = ({
     let cancelled = false;
     const socket = getSocket() || initSocket();
 
+    const announceJoin = () => {
+      if (socket && streamRef.current) {
+        socket.emit('cam:join', { roomId });
+      }
+    };
+
     const startCam = async () => {
       if (!navigator.mediaDevices?.getUserMedia) return;
       try {
@@ -112,9 +123,10 @@ export const CameraRecorder: React.FC<CameraRecorderProps> = ({
         streamRef.current = stream;
         if (localVideoRef.current) {
           localVideoRef.current.srcObject = stream;
+          localVideoRef.current.play().catch(() => {});
         }
         setCamActive(true);
-        socket?.emit('cam:join', { roomId });
+        setTimeout(announceJoin, 300);
       } catch {
         // Camera permission denied or unavailable
       }
@@ -161,6 +173,7 @@ export const CameraRecorder: React.FC<CameraRecorderProps> = ({
       cleanupPeer();
     };
 
+    socket?.on('connect', announceJoin);
     socket?.on('cam:peer_joined', handlePeerJoined);
     socket?.on('cam:offer', handleOffer);
     socket?.on('cam:answer', handleAnswer);
@@ -172,6 +185,7 @@ export const CameraRecorder: React.FC<CameraRecorderProps> = ({
     return () => {
       cancelled = true;
       socket?.emit('cam:leave', { roomId });
+      socket?.off('connect', announceJoin);
       socket?.off('cam:peer_joined', handlePeerJoined);
       socket?.off('cam:offer', handleOffer);
       socket?.off('cam:answer', handleAnswer);
@@ -186,18 +200,24 @@ export const CameraRecorder: React.FC<CameraRecorderProps> = ({
     };
   }, [cleanupPeer, createPeer, roomId]);
 
-  // Attach local stream whenever the video element mounts/unhides
+  // Ensure both local & remote streams are attached and playing whenever preview becomes visible
   useEffect(() => {
     if (localVideoRef.current && streamRef.current) {
-      localVideoRef.current.srcObject = streamRef.current;
+      if (localVideoRef.current.srcObject !== streamRef.current) {
+        localVideoRef.current.srcObject = streamRef.current;
+      }
       localVideoRef.current.play().catch(() => {});
+    }
+    if (remoteVideoRef.current && remoteStreamRef.current) {
+      if (remoteVideoRef.current.srcObject !== remoteStreamRef.current) {
+        remoteVideoRef.current.srcObject = remoteStreamRef.current;
+      }
+      remoteVideoRef.current.play().catch(() => {});
     }
   }, [camActive, showPreview, remoteActive]);
 
-  if (!showPreview) return null;
-
   return (
-    <div className="fixed bottom-3 right-3 z-40">
+    <div className={showPreview ? 'fixed bottom-3 right-3 z-40' : 'hidden'}>
       <div className="relative w-44 h-32 rounded-xl overflow-hidden bg-black border border-white/15 shadow-2xl">
         <video
           ref={remoteVideoRef}
