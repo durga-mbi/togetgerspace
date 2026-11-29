@@ -9,9 +9,9 @@ router.use(requireAuth);
 
 router.post('/verify-passcode', (req, res) => {
   const input = typeof req.body?.passcode === 'string' ? req.body.passcode : '';
-  const expected = process.env.PREVIEW_PASSCODE;
-  const a = Buffer.from(input);
-  const b = Buffer.from(expected);
+  const expected: string = process.env.PREVIEW_PASSCODE ?? '';
+  const a = Buffer.from(input, 'utf8');
+  const b = Buffer.from(expected, 'utf8');
   const valid = a.length === b.length && crypto.timingSafeEqual(a, b);
   res.json({ success: true, valid });
 });
