@@ -36,16 +36,42 @@ const enhanceOpusSdp = (sdp?: string): string | undefined => {
   const opusMatch = sdp.match(/a=rtpmap:(\d+) opus\/48000\/2/i);
   if (!opusMatch) return sdp;
   const pt = opusMatch[1];
+  const desiredParams: Record<string, string> = {
+    minptime: '10',
+    useinbandfec: '1',
+    stereo: '1',
+    'sprop-stereo': '1',
+    maxaveragebitrate: '256000',
+    usedtx: '0',
+  };
+
   const fmtpRegex = new RegExp(`a=fmtp:${pt} ([^\\r\\n]+)`, 'i');
-  if (fmtpRegex.test(sdp)) {
-    return sdp.replace(
-      fmtpRegex,
-      `a=fmtp:${pt} $1;stereo=1;sprop-stereo=1;maxaveragebitrate=256000;usedtx=0`,
-    );
+  const existingMatch = sdp.match(fmtpRegex);
+  if (existingMatch) {
+    const merged = new Map<string, string>();
+    existingMatch[1].split(';').forEach((part) => {
+      const trimmed = part.trim();
+      if (!trimmed) return;
+      const eqIdx = trimmed.indexOf('=');
+      if (eqIdx > 0) {
+        merged.set(trimmed.slice(0, eqIdx), trimmed.slice(eqIdx + 1));
+      } else {
+        merged.set(trimmed, '');
+      }
+    });
+    Object.entries(desiredParams).forEach(([k, v]) => merged.set(k, v));
+    const paramStr = Array.from(merged.entries())
+      .map(([k, v]) => (v ? `${k}=${v}` : k))
+      .join(';');
+    return sdp.replace(fmtpRegex, `a=fmtp:${pt} ${paramStr}`);
   }
+
+  const paramStr = Object.entries(desiredParams)
+    .map(([k, v]) => `${k}=${v}`)
+    .join(';');
   return sdp.replace(
     `a=rtpmap:${pt} opus/48000/2`,
-    `a=rtpmap:${pt} opus/48000/2\r\na=fmtp:${pt} minptime=10;useinbandfec=1;stereo=1;sprop-stereo=1;maxaveragebitrate=256000;usedtx=0`,
+    `a=rtpmap:${pt} opus/48000/2\r\na=fmtp:${pt} ${paramStr}`,
   );
 };
 
@@ -61,7 +87,7 @@ export const LocalVideoLive: React.FC<LocalVideoLiveProps> = ({ roomId, partnerN
   const [connectionState, setConnectionState] = useState<string>('disconnected');
   const [error, setError] = useState<string | null>(null);
   const [isMuted, setIsMuted] = useState(false);
-  const [viewerVolume, setViewerVolume] = useState(1.5);
+  const [viewerVolume, setViewerVolume] = useState(1.0);
   const [isDragging, setIsDragging] = useState(false);
 
   const localVideoRef = useRef<HTMLVideoElement | null>(null);
@@ -69,6 +95,7 @@ export const LocalVideoLive: React.FC<LocalVideoLiveProps> = ({ roomId, partnerN
   const peerRef = useRef<RTCPeerConnection | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const remoteStreamRef = useRef<MediaStream | null>(null);
+  const hostAudioCtxRef = useRef<AudioContext | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const gainNodeRef = useRef<GainNode | null>(null);
   const sourceNodeRef = useRef<MediaStreamAudioSourceNode | null>(null);
@@ -98,10 +125,30 @@ export const LocalVideoLive: React.FC<LocalVideoLiveProps> = ({ roomId, partnerN
         }
 
         if (!gainNodeRef.current) {
+          // Gentle speech presence boost + compressor prevents clipping and keeps dialogue clear over music
+          const speechPresence = ctx.createBiquadFilter();
+          speechPresence.type = 'peaking';
+          speechPresence.frequency.value = 2800;
+          speechPresence.Q.value = 0.8;
+          speechPresence.gain.value = 3.5;
+
+          const compressor = ctx.createDynamicsCompressor();
+          compressor.threshold.value = -14;
+          compressor.knee.value = 12;
+          compressor.ratio.value = 4;
+          compressor.attack.value = 0.005;
+          compressor.release.value = 0.15;
+
           const gain = ctx.createGain();
           gain.gain.value = viewerVolume;
+
+          speechPresence.connect(compressor);
+          compressor.connect(gain);
           gain.connect(ctx.destination);
+
           gainNodeRef.current = gain;
+          // Store the entry node on gainNodeRef wrapper via closure below
+          (gain as any).__entryNode = speechPresence;
         }
 
         if (sourceNodeRef.current) {
@@ -109,7 +156,8 @@ export const LocalVideoLive: React.FC<LocalVideoLiveProps> = ({ roomId, partnerN
         }
 
         const source = ctx.createMediaStreamSource(stream);
-        source.connect(gainNodeRef.current);
+        const entryNode = (gainNodeRef.current as any).__entryNode || gainNodeRef.current;
+        source.connect(entryNode);
         sourceNodeRef.current = source;
 
         videoEl.muted = true;
@@ -165,6 +213,10 @@ export const LocalVideoLive: React.FC<LocalVideoLiveProps> = ({ roomId, partnerN
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((t) => t.stop());
       streamRef.current = null;
+    }
+    if (hostAudioCtxRef.current) {
+      hostAudioCtxRef.current.close().catch(() => {});
+      hostAudioCtxRef.current = null;
     }
     if (objectUrl) {
       URL.revokeObjectURL(objectUrl);
@@ -240,7 +292,7 @@ export const LocalVideoLive: React.FC<LocalVideoLiveProps> = ({ roomId, partnerN
     [objectUrl, roomId],
   );
 
-  // When host video can play, capture its stream (video + audio) and send WebRTC offer
+  // When host video can play, capture video track + proper ITU speaker-downmixed stereo audio and send WebRTC offer
   const handleLocalVideoLoaded = useCallback(async () => {
     const videoEl = localVideoRef.current;
     if (!videoEl || roleRef.current !== 'host' || hostCapturedRef.current) return;
@@ -260,31 +312,61 @@ export const LocalVideoLive: React.FC<LocalVideoLiveProps> = ({ roomId, partnerN
         return;
       }
 
-      const stream: MediaStream = captureFn.call(videoEl);
-      streamRef.current = stream;
+      const rawStream: MediaStream = captureFn.call(videoEl);
+      const outStream = new MediaStream();
 
-      // If audio track is attached asynchronously after initial capture, renegotiate
-      stream.onaddtrack = async (ev) => {
-        if (peerRef.current && ev.track) {
-          const alreadyAdded = peerRef.current
-            .getSenders()
-            .some((s) => s.track?.id === ev.track.id);
-          if (!alreadyAdded) {
-            peerRef.current.addTrack(ev.track, stream);
-            const offer = await peerRef.current.createOffer();
-            await peerRef.current.setLocalDescription(offer);
-            const sock = getSocket();
-            sock?.emit('local_video:offer', { roomId, offer });
-          }
+      rawStream.getVideoTracks().forEach((vt) => outStream.addTrack(vt));
+
+      // Route audio through Web Audio with explicit 2-channel speakers downmix so 5.1 center-channel dialogue is preserved
+      const AudioCtx =
+        window.AudioContext || (window as any).webkitAudioContext;
+      if (AudioCtx) {
+        if (hostAudioCtxRef.current) {
+          await hostAudioCtxRef.current.close().catch(() => {});
         }
-      };
+        const hostCtx = new AudioCtx();
+        hostAudioCtxRef.current = hostCtx;
+        if (hostCtx.state === 'suspended') {
+          await hostCtx.resume();
+        }
 
-      await createPeerAndSendOffer(stream);
+        const mediaSource = hostCtx.createMediaElementSource(videoEl);
+        mediaSource.channelCount = 2;
+        mediaSource.channelCountMode = 'explicit';
+        mediaSource.channelInterpretation = 'speakers';
+
+        // Host local playback
+        mediaSource.connect(hostCtx.destination);
+
+        // Clean full-scale stereo destination for WebRTC
+        const streamDest = hostCtx.createMediaStreamDestination();
+        streamDest.channelCount = 2;
+        streamDest.channelCountMode = 'explicit';
+        streamDest.channelInterpretation = 'speakers';
+        mediaSource.connect(streamDest);
+
+        streamDest.stream.getAudioTracks().forEach((at) => {
+          if ('contentHint' in at) {
+            (at as any).contentHint = 'music';
+          }
+          outStream.addTrack(at);
+        });
+      } else {
+        rawStream.getAudioTracks().forEach((at) => {
+          if ('contentHint' in at) {
+            (at as any).contentHint = 'music';
+          }
+          outStream.addTrack(at);
+        });
+      }
+
+      streamRef.current = outStream;
+      await createPeerAndSendOffer(outStream);
     } catch (err: any) {
       hostCapturedRef.current = false;
       setError(err?.message || 'Failed to start local video stream.');
     }
-  }, [createPeerAndSendOffer, roomId]);
+  }, [createPeerAndSendOffer]);
 
   // Socket.IO signaling listeners
   useEffect(() => {
@@ -563,6 +645,7 @@ export const LocalVideoLive: React.FC<LocalVideoLiveProps> = ({ roomId, partnerN
         <>
           <div className="relative w-full aspect-video min-h-[200px] sm:min-h-[380px] rounded-2xl overflow-hidden bg-black border border-white/10 shadow-2xl">
             <video
+              key={objectUrl}
               ref={localVideoRef}
               src={objectUrl}
               controls
@@ -667,7 +750,7 @@ export const LocalVideoLive: React.FC<LocalVideoLiveProps> = ({ roomId, partnerN
                 <input
                   type="range"
                   min={0}
-                  max={2.5}
+                  max={2}
                   step={0.1}
                   value={isMuted ? 0 : viewerVolume}
                   onChange={(e) => handleVolumeChange(parseFloat(e.target.value))}
