@@ -4,6 +4,50 @@ import { logger } from '../utils/logger';
 
 let redisClient: Redis | null = null;
 
+// In-memory fallback store when Redis is unavailable (e.g., free-tier hosting without Redis)
+const memoryStore = new Map<string, { value: string; expiresAt?: number }>();
+
+const getMem = (key: string): string | null => {
+  const entry = memoryStore.get(key);
+  if (!entry) return null;
+  if (entry.expiresAt && Date.now() > entry.expiresAt) {
+    memoryStore.delete(key);
+    return null;
+  }
+  return entry.value;
+};
+
+const memoryFallback = {
+  async get(key: string): Promise<string | null> {
+    return getMem(key);
+  },
+  async set(key: string, value: string, mode?: string, duration?: number): Promise<'OK'> {
+    const expiresAt =
+      mode === 'EX' && typeof duration === 'number'
+        ? Date.now() + duration * 1000
+        : undefined;
+    memoryStore.set(key, { value, expiresAt });
+    return 'OK';
+  },
+  async setex(key: string, seconds: number, value: string): Promise<'OK'> {
+    memoryStore.set(key, { value, expiresAt: Date.now() + seconds * 1000 });
+    return 'OK';
+  },
+  async del(...keys: string[]): Promise<number> {
+    let count = 0;
+    for (const k of keys) {
+      if (memoryStore.delete(k)) count++;
+    }
+    return count;
+  },
+  async expire(key: string, seconds: number): Promise<number> {
+    const entry = memoryStore.get(key);
+    if (!entry) return 0;
+    entry.expiresAt = Date.now() + seconds * 1000;
+    return 1;
+  },
+} as unknown as Redis;
+
 export const connectRedis = (): Redis => {
   if (redisClient) return redisClient;
 
@@ -38,8 +82,8 @@ export const connectRedis = (): Redis => {
 };
 
 export const getRedis = (): Redis => {
-  if (!redisClient) {
-    throw new Error('Redis not initialized. Call connectRedis() first.');
+  if (!redisClient || redisClient.status !== 'ready') {
+    return memoryFallback;
   }
   return redisClient;
 };
