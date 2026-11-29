@@ -6,6 +6,7 @@ let redisClient: Redis | null = null;
 
 // In-memory fallback store when Redis is unavailable (e.g., free-tier hosting without Redis)
 const memoryStore = new Map<string, { value: string; expiresAt?: number }>();
+const memorySets = new Map<string, Set<string>>();
 
 const getMem = (key: string): string | null => {
   const entry = memoryStore.get(key);
@@ -37,6 +38,7 @@ const memoryFallback = {
     let count = 0;
     for (const k of keys) {
       if (memoryStore.delete(k)) count++;
+      if (memorySets.delete(k)) count++;
     }
     return count;
   },
@@ -45,6 +47,42 @@ const memoryFallback = {
     if (!entry) return 0;
     entry.expiresAt = Date.now() + seconds * 1000;
     return 1;
+  },
+  async sadd(key: string, ...members: string[]): Promise<number> {
+    let set = memorySets.get(key);
+    if (!set) {
+      set = new Set<string>();
+      memorySets.set(key, set);
+    }
+    let added = 0;
+    for (const m of members) {
+      if (!set.has(m)) {
+        set.add(m);
+        added++;
+      }
+    }
+    return added;
+  },
+  async srem(key: string, ...members: string[]): Promise<number> {
+    const set = memorySets.get(key);
+    if (!set) return 0;
+    let removed = 0;
+    for (const m of members) {
+      if (set.delete(m)) removed++;
+    }
+    return removed;
+  },
+  async smembers(key: string): Promise<string[]> {
+    const set = memorySets.get(key);
+    return set ? Array.from(set) : [];
+  },
+  async scard(key: string): Promise<number> {
+    const set = memorySets.get(key);
+    return set ? set.size : 0;
+  },
+  async sismember(key: string, member: string): Promise<number> {
+    const set = memorySets.get(key);
+    return set && set.has(member) ? 1 : 0;
   },
 } as unknown as Redis;
 
