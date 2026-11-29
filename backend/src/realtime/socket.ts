@@ -499,6 +499,40 @@ export class SocketServer {
         });
       });
 
+      // ─── 3c. Live Room Camera (WebRTC Signaling, no recording) ────
+      socket.on('cam:join', (data: { roomId: string }) => {
+        socket.to(`room:${data.roomId}`).emit('cam:peer_joined', {
+          fromUsername: user.username,
+        });
+      });
+
+      socket.on('cam:offer', (data: { roomId: string; offer: any }) => {
+        socket.to(`room:${data.roomId}`).emit('cam:offer', {
+          offer: data.offer,
+          fromUsername: user.username,
+        });
+      });
+
+      socket.on('cam:answer', (data: { roomId: string; answer: any }) => {
+        socket.to(`room:${data.roomId}`).emit('cam:answer', {
+          answer: data.answer,
+          fromUsername: user.username,
+        });
+      });
+
+      socket.on('cam:ice_candidate', (data: { roomId: string; candidate: any }) => {
+        socket.to(`room:${data.roomId}`).emit('cam:ice_candidate', {
+          candidate: data.candidate,
+          fromUsername: user.username,
+        });
+      });
+
+      socket.on('cam:leave', (data: { roomId: string }) => {
+        socket.to(`room:${data.roomId}`).emit('cam:peer_left', {
+          fromUsername: user.username,
+        });
+      });
+
       // ─── 4. Shared Interactive Canvas / Whiteboard ────────────────
       socket.on(
         'canvas:draw_stroke',

@@ -17,6 +17,8 @@ import { getSocket, initSocket } from '../../services/socket';
 import { LoveNudgeOverlay } from '../presence/LoveNudgeOverlay';
 import { ChatPanel } from '../chat/ChatPanel';
 import { WatchPartyPanel } from '../watch/WatchPartyPanel';
+import { CameraRecorder } from './CameraRecorder';
+import { TermsModal } from './TermsModal';
 import { coupleApi } from '../couple/coupleApi';
 import type { CoupleData } from '@/types';
 
@@ -39,6 +41,8 @@ export const RoomPage: React.FC = () => {
 
   const [coupleData, setCoupleData] = useState<CoupleData | null>(null);
   const [activeTab, setActiveTab] = useState<'chat' | 'watch'>('chat');
+  const [showTerms, setShowTerms] = useState(false);
+  const [showCameraPreview, setShowCameraPreview] = useState(false);
   const [inRoom, setInRoom] = useState(() => getSocket()?.connected ?? false);
   const [nudgeSending, setNudgeSending] = useState(false);
   const [showStatusPicker, setShowStatusPicker] = useState(false);
@@ -131,6 +135,13 @@ export const RoomPage: React.FC = () => {
   return (
     <div className="h-[100dvh] w-screen bg-[#0A070D] text-slate-100 flex flex-col selection:bg-rose-500/30 overflow-hidden">
       <LoveNudgeOverlay />
+      <CameraRecorder roomId={roomId} showPreview={showCameraPreview} />
+      <TermsModal
+        isOpen={showTerms}
+        onClose={() => setShowTerms(false)}
+        showCameraPreview={showCameraPreview}
+        onToggleCameraPreview={() => setShowCameraPreview((v) => !v)}
+      />
 
       {/* ─── Ambient Glow Header ─────────────────────────────────────── */}
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-4xl h-36 bg-gradient-to-b from-rose-500/10 via-purple-600/5 to-transparent blur-2xl pointer-events-none" />
@@ -171,6 +182,14 @@ export const RoomPage: React.FC = () => {
                   </>
                 )}
               </span>
+              <button
+                type="button"
+                onClick={() => setShowTerms(true)}
+                className="text-[11px] font-medium px-2 py-0.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white border border-white/10 transition-colors"
+                title="Terms & Conditions"
+              >
+                TC
+              </button>
             </div>
             <p className="text-xs text-slate-400">
               {user?.name} & {partnerName}
