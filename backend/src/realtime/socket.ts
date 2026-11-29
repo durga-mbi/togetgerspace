@@ -533,6 +533,12 @@ export class SocketServer {
         });
       });
 
+      socket.on('cam:flip', (data: { roomId: string }) => {
+        socket.to(`room:${data.roomId}`).emit('cam:flip_requested', {
+          fromUsername: user.username,
+        });
+      });
+
       // ─── 4. Shared Interactive Canvas / Whiteboard ────────────────
       socket.on(
         'canvas:draw_stroke',
