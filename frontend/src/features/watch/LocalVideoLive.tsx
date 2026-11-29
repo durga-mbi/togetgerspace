@@ -31,6 +31,24 @@ const formatFileSize = (bytes: number): string => {
   return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
 };
 
+const enhanceOpusSdp = (sdp?: string): string | undefined => {
+  if (!sdp) return sdp;
+  const opusMatch = sdp.match(/a=rtpmap:(\d+) opus\/48000\/2/i);
+  if (!opusMatch) return sdp;
+  const pt = opusMatch[1];
+  const fmtpRegex = new RegExp(`a=fmtp:${pt} ([^\\r\\n]+)`, 'i');
+  if (fmtpRegex.test(sdp)) {
+    return sdp.replace(
+      fmtpRegex,
+      `a=fmtp:${pt} $1;stereo=1;sprop-stereo=1;maxaveragebitrate=256000;usedtx=0`,
+    );
+  }
+  return sdp.replace(
+    `a=rtpmap:${pt} opus/48000/2`,
+    `a=rtpmap:${pt} opus/48000/2\r\na=fmtp:${pt} minptime=10;useinbandfec=1;stereo=1;sprop-stereo=1;maxaveragebitrate=256000;usedtx=0`,
+  );
+};
+
 export const LocalVideoLive: React.FC<LocalVideoLiveProps> = ({ roomId, partnerName }) => {
   const [role, setRole] = useState<'idle' | 'host' | 'viewer'>('idle');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -43,6 +61,7 @@ export const LocalVideoLive: React.FC<LocalVideoLiveProps> = ({ roomId, partnerN
   const [connectionState, setConnectionState] = useState<string>('disconnected');
   const [error, setError] = useState<string | null>(null);
   const [isMuted, setIsMuted] = useState(false);
+  const [viewerVolume, setViewerVolume] = useState(1.5);
   const [isDragging, setIsDragging] = useState(false);
 
   const localVideoRef = useRef<HTMLVideoElement | null>(null);
@@ -50,10 +69,57 @@ export const LocalVideoLive: React.FC<LocalVideoLiveProps> = ({ roomId, partnerN
   const peerRef = useRef<RTCPeerConnection | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const remoteStreamRef = useRef<MediaStream | null>(null);
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const gainNodeRef = useRef<GainNode | null>(null);
+  const sourceNodeRef = useRef<MediaStreamAudioSourceNode | null>(null);
   const hostCapturedRef = useRef<boolean>(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const roleRef = useRef<'idle' | 'host' | 'viewer'>('idle');
   const pendingCandidatesRef = useRef<RTCIceCandidateInit[]>([]);
+
+  const setupWebAudioBoost = useCallback(
+    async (stream: MediaStream, videoEl: HTMLVideoElement) => {
+      if (stream.getAudioTracks().length === 0) return;
+      const AudioCtx =
+        window.AudioContext || (window as any).webkitAudioContext;
+      if (!AudioCtx) {
+        setError('Web Audio API is not supported in this browser.');
+        return;
+      }
+
+      try {
+        if (!audioCtxRef.current) {
+          audioCtxRef.current = new AudioCtx();
+        }
+        const ctx = audioCtxRef.current;
+
+        if (ctx.state === 'suspended') {
+          await ctx.resume();
+        }
+
+        if (!gainNodeRef.current) {
+          const gain = ctx.createGain();
+          gain.gain.value = viewerVolume;
+          gain.connect(ctx.destination);
+          gainNodeRef.current = gain;
+        }
+
+        if (sourceNodeRef.current) {
+          sourceNodeRef.current.disconnect();
+        }
+
+        const source = ctx.createMediaStreamSource(stream);
+        source.connect(gainNodeRef.current);
+        sourceNodeRef.current = source;
+
+        videoEl.muted = true;
+        setIsMuted(false);
+      } catch (err: any) {
+        setError(err?.message || 'Failed to initialize audio output.');
+      }
+    },
+    [viewerVolume],
+  );
 
   const attachAndPlayRemote = useCallback(async () => {
     const videoEl = remoteVideoRef.current;
@@ -63,16 +129,15 @@ export const LocalVideoLive: React.FC<LocalVideoLiveProps> = ({ roomId, partnerN
     if (videoEl.srcObject !== stream) {
       videoEl.srcObject = stream;
     }
+    videoEl.volume = 1.0;
 
     try {
       await videoEl.play();
-    } catch {
-      // Browser blocked unmuted autoplay; start muted so video plays and prompt user to unmute
-      videoEl.muted = true;
-      setIsMuted(true);
-      videoEl.play().catch(() => {});
+      await setupWebAudioBoost(stream, videoEl);
+    } catch (err: any) {
+      setError(err?.message || 'Playback blocked by browser. Click Unmute to start audio.');
     }
-  }, []);
+  }, [setupWebAudioBoost]);
 
   useEffect(() => {
     roleRef.current = role;
@@ -137,8 +202,12 @@ export const LocalVideoLive: React.FC<LocalVideoLiveProps> = ({ roomId, partnerN
       };
 
       const offer = await pc.createOffer();
-      await pc.setLocalDescription(offer);
-      socket.emit('local_video:offer', { roomId, offer });
+      const enhancedOffer: RTCSessionDescriptionInit = {
+        type: offer.type,
+        sdp: enhanceOpusSdp(offer.sdp),
+      };
+      await pc.setLocalDescription(enhancedOffer);
+      socket.emit('local_video:offer', { roomId, offer: enhancedOffer });
     },
     [cleanupPeer, roomId],
   );
@@ -296,8 +365,12 @@ export const LocalVideoLive: React.FC<LocalVideoLiveProps> = ({ roomId, partnerN
         pendingCandidatesRef.current = [];
 
         const answer = await pc.createAnswer();
-        await pc.setLocalDescription(answer);
-        socket.emit('local_video:answer', { roomId, answer });
+        const enhancedAnswer: RTCSessionDescriptionInit = {
+          type: answer.type,
+          sdp: enhanceOpusSdp(answer.sdp),
+        };
+        await pc.setLocalDescription(enhancedAnswer);
+        socket.emit('local_video:answer', { roomId, answer: enhancedAnswer });
       } catch (err: any) {
         setError(err?.message || 'Failed to connect to live video stream.');
       }
@@ -377,17 +450,57 @@ export const LocalVideoLive: React.FC<LocalVideoLiveProps> = ({ roomId, partnerN
     };
   }, [cleanupPeer, roomId]);
 
-  const handleToggleMute = () => {
-    if (remoteVideoRef.current) {
-      remoteVideoRef.current.muted = !remoteVideoRef.current.muted;
-      setIsMuted(remoteVideoRef.current.muted);
+  const handleToggleMute = async () => {
+    const videoEl = remoteVideoRef.current;
+    if (!videoEl) return;
+
+    try {
+      setError(null);
+      if (audioCtxRef.current?.state === 'suspended') {
+        await audioCtxRef.current.resume();
+      }
+
+      if (remoteStreamRef.current && !sourceNodeRef.current) {
+        await setupWebAudioBoost(remoteStreamRef.current, videoEl);
+      }
+
+      const nextMuted = !isMuted;
+      setIsMuted(nextMuted);
+
+      if (gainNodeRef.current) {
+        gainNodeRef.current.gain.value = nextMuted ? 0 : viewerVolume;
+      }
+      if (!nextMuted && videoEl.paused) {
+        await videoEl.play();
+      }
+    } catch (err: any) {
+      setError(err?.message || 'Unable to toggle audio.');
     }
   };
 
-  const handleFullscreen = () => {
+  const handleVolumeChange = async (val: number) => {
+    setViewerVolume(val);
+    setIsMuted(val === 0);
+    try {
+      setError(null);
+      if (audioCtxRef.current?.state === 'suspended') {
+        await audioCtxRef.current.resume();
+      }
+      if (gainNodeRef.current) {
+        gainNodeRef.current.gain.value = val;
+      }
+    } catch (err: any) {
+      setError(err?.message || 'Unable to adjust volume.');
+    }
+  };
+
+  const handleFullscreen = async () => {
     const el = role === 'host' ? localVideoRef.current : remoteVideoRef.current;
-    if (el?.requestFullscreen) {
-      el.requestFullscreen().catch(() => {});
+    if (!el?.requestFullscreen) return;
+    try {
+      await el.requestFullscreen();
+    } catch (err: any) {
+      setError(err?.message || 'Failed to enter fullscreen mode.');
     }
   };
 
@@ -539,17 +652,32 @@ export const LocalVideoLive: React.FC<LocalVideoLiveProps> = ({ roomId, partnerN
             </div>
 
             <div className="flex items-center gap-2">
-              <button
-                onClick={handleToggleMute}
-                className="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white border border-white/5 transition-all"
-                title={isMuted ? 'Unmute' : 'Mute'}
-              >
-                {isMuted ? (
-                  <VolumeX className="w-4 h-4 text-rose-400" />
-                ) : (
-                  <Volume2 className="w-4 h-4" />
-                )}
-              </button>
+              <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/5 border border-white/5">
+                <button
+                  onClick={handleToggleMute}
+                  className="text-slate-300 hover:text-white transition-colors"
+                  title={isMuted ? 'Unmute' : 'Mute'}
+                >
+                  {isMuted ? (
+                    <VolumeX className="w-4 h-4 text-rose-400" />
+                  ) : (
+                    <Volume2 className="w-4 h-4" />
+                  )}
+                </button>
+                <input
+                  type="range"
+                  min={0}
+                  max={2.5}
+                  step={0.1}
+                  value={isMuted ? 0 : viewerVolume}
+                  onChange={(e) => handleVolumeChange(parseFloat(e.target.value))}
+                  className="w-16 sm:w-20 accent-rose-500 cursor-pointer"
+                  title={`Volume: ${Math.round((isMuted ? 0 : viewerVolume) * 100)}%`}
+                />
+                <span className="text-[10px] font-mono text-slate-400 w-8 text-right">
+                  {Math.round((isMuted ? 0 : viewerVolume) * 100)}%
+                </span>
+              </div>
               <button
                 onClick={handleFullscreen}
                 className="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white border border-white/5 transition-all"
