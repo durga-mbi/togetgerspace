@@ -49,9 +49,30 @@ export const LocalVideoLive: React.FC<LocalVideoLiveProps> = ({ roomId, partnerN
   const remoteVideoRef = useRef<HTMLVideoElement | null>(null);
   const peerRef = useRef<RTCPeerConnection | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const remoteStreamRef = useRef<MediaStream | null>(null);
+  const hostCapturedRef = useRef<boolean>(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const roleRef = useRef<'idle' | 'host' | 'viewer'>('idle');
   const pendingCandidatesRef = useRef<RTCIceCandidateInit[]>([]);
+
+  const attachAndPlayRemote = useCallback(async () => {
+    const videoEl = remoteVideoRef.current;
+    const stream = remoteStreamRef.current;
+    if (!videoEl || !stream) return;
+
+    if (videoEl.srcObject !== stream) {
+      videoEl.srcObject = stream;
+    }
+
+    try {
+      await videoEl.play();
+    } catch {
+      // Browser blocked unmuted autoplay; start muted so video plays and prompt user to unmute
+      videoEl.muted = true;
+      setIsMuted(true);
+      videoEl.play().catch(() => {});
+    }
+  }, []);
 
   useEffect(() => {
     roleRef.current = role;
@@ -66,6 +87,7 @@ export const LocalVideoLive: React.FC<LocalVideoLiveProps> = ({ roomId, partnerN
       peerRef.current = null;
     }
     pendingCandidatesRef.current = [];
+    remoteStreamRef.current = null;
     setConnectionState('disconnected');
   }, []);
 
@@ -132,6 +154,7 @@ export const LocalVideoLive: React.FC<LocalVideoLiveProps> = ({ roomId, partnerN
         URL.revokeObjectURL(objectUrl);
       }
       const url = URL.createObjectURL(file);
+      hostCapturedRef.current = false;
       setSelectedFile(file);
       setObjectUrl(url);
       setRole('host');
@@ -148,10 +171,11 @@ export const LocalVideoLive: React.FC<LocalVideoLiveProps> = ({ roomId, partnerN
     [objectUrl, roomId],
   );
 
-  // When host video is loaded and ready, capture its stream and send WebRTC offer
+  // When host video can play, capture its stream (video + audio) and send WebRTC offer
   const handleLocalVideoLoaded = useCallback(async () => {
     const videoEl = localVideoRef.current;
-    if (!videoEl || roleRef.current !== 'host') return;
+    if (!videoEl || roleRef.current !== 'host' || hostCapturedRef.current) return;
+    hostCapturedRef.current = true;
 
     try {
       await videoEl.play().catch(() => {
@@ -169,11 +193,29 @@ export const LocalVideoLive: React.FC<LocalVideoLiveProps> = ({ roomId, partnerN
 
       const stream: MediaStream = captureFn.call(videoEl);
       streamRef.current = stream;
+
+      // If audio track is attached asynchronously after initial capture, renegotiate
+      stream.onaddtrack = async (ev) => {
+        if (peerRef.current && ev.track) {
+          const alreadyAdded = peerRef.current
+            .getSenders()
+            .some((s) => s.track?.id === ev.track.id);
+          if (!alreadyAdded) {
+            peerRef.current.addTrack(ev.track, stream);
+            const offer = await peerRef.current.createOffer();
+            await peerRef.current.setLocalDescription(offer);
+            const sock = getSocket();
+            sock?.emit('local_video:offer', { roomId, offer });
+          }
+        }
+      };
+
       await createPeerAndSendOffer(stream);
     } catch (err: any) {
+      hostCapturedRef.current = false;
       setError(err?.message || 'Failed to start local video stream.');
     }
-  }, [createPeerAndSendOffer]);
+  }, [createPeerAndSendOffer, roomId]);
 
   // Socket.IO signaling listeners
   useEffect(() => {
@@ -221,10 +263,17 @@ export const LocalVideoLive: React.FC<LocalVideoLiveProps> = ({ roomId, partnerN
         peerRef.current = pc;
 
         pc.ontrack = (event) => {
-          if (remoteVideoRef.current && event.streams[0]) {
-            remoteVideoRef.current.srcObject = event.streams[0];
-            remoteVideoRef.current.play().catch(() => {});
+          if (event.streams[0]) {
+            remoteStreamRef.current = event.streams[0];
+          } else {
+            if (!remoteStreamRef.current) {
+              remoteStreamRef.current = new MediaStream();
+            }
+            if (event.track) {
+              remoteStreamRef.current.addTrack(event.track);
+            }
           }
+          attachAndPlayRemote();
         };
 
         pc.onicecandidate = (event) => {
@@ -306,6 +355,13 @@ export const LocalVideoLive: React.FC<LocalVideoLiveProps> = ({ roomId, partnerN
       socket.off('local_video:offer_requested', handleOfferRequested);
     };
   }, [cleanupPeer, createPeerAndSendOffer, roomId]);
+
+  // Attach remote stream once viewer <video> mounts
+  useEffect(() => {
+    if (role === 'viewer') {
+      attachAndPlayRemote();
+    }
+  }, [role, attachAndPlayRemote]);
 
   // Cleanup on unmount
   useEffect(() => {
@@ -398,7 +454,7 @@ export const LocalVideoLive: React.FC<LocalVideoLiveProps> = ({ roomId, partnerN
               src={objectUrl}
               controls
               playsInline
-              onLoadedMetadata={handleLocalVideoLoaded}
+              onCanPlay={handleLocalVideoLoaded}
               className="w-full h-full object-contain"
             />
             <div className="absolute top-3 left-3 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-600/90 backdrop-blur-sm text-white text-[11px] font-semibold shadow">
@@ -453,6 +509,16 @@ export const LocalVideoLive: React.FC<LocalVideoLiveProps> = ({ roomId, partnerN
               <Radio className="w-3 h-3 animate-pulse" />
               <span>LIVE FROM {remoteInfo?.hostUsername || partnerName}</span>
             </div>
+            {isMuted && (
+              <button
+                type="button"
+                onClick={handleToggleMute}
+                className="absolute bottom-3 right-3 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/75 hover:bg-black/90 text-white text-xs font-semibold border border-white/20 shadow-lg backdrop-blur-sm transition-all"
+              >
+                <VolumeX className="w-3.5 h-3.5 text-rose-400" />
+                <span>Tap to Unmute</span>
+              </button>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2.5 bg-[#191024] p-3 rounded-2xl border border-white/5">
