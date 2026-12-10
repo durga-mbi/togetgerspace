@@ -17,6 +17,7 @@ import { ChatPanel } from '../chat/ChatPanel';
 import { WatchPartyPanel } from '../watch/WatchPartyPanel';
 import { CameraRecorder } from './CameraRecorder';
 import { TermsModal } from './TermsModal';
+import { Logo } from '@/components/ui/Logo';
 import { coupleApi } from '../couple/coupleApi';
 import type { CoupleData } from '@/types';
 
@@ -141,6 +142,7 @@ export const RoomPage: React.FC = () => {
 
           <div>
             <div className="flex items-center gap-2">
+              <Logo size={18} className="text-gray-900" />
               <h1 className="text-base font-semibold text-gray-900 tracking-tight">
                 Our Space
               </h1>

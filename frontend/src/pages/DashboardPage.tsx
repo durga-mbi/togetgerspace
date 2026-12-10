@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Copy, Check, Link2, Heart, LogOut, RefreshCw, KeyRound } from 'lucide-react';
 import { Avatar, PresenceDot } from '@/components/ui/Avatar';
+import { Logo } from '@/components/ui/Logo';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { useAuthStore } from '@/features/auth/authStore';
@@ -129,7 +130,8 @@ export const DashboardPage: React.FC = () => {
     <div className="db-root">
       {/* ─── Topbar ─── */}
       <header className="db-header">
-        <span className="db-logo" style={{ color: 'var(--color-text-primary)' }}>
+        <span className="db-logo" style={{ color: 'var(--color-text-primary)', display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+          <Logo size={20} />
           TogetherSpace
         </span>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
