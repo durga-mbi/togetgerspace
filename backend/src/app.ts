@@ -17,6 +17,7 @@ import messageRoutes from './modules/messages/message.routes';
 import roomRoutes from './modules/rooms/room.routes';
 
 const app = express();
+app.set('trust proxy', 1);
 
 // ─── Security ─────────────────────────────────────────────
 app.use(helmet());

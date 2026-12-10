@@ -1,41 +1,89 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Heart } from 'lucide-react';
 import { usePresenceStore } from './presenceStore';
 
+interface NudgeItem {
+  id: number;
+  fromUsername: string;
+}
+
+const BURST_HEARTS = [
+  { tx: '-56px', ty: '-48px', scale: 0.55, delay: '40ms', color: 'text-pink-400 fill-pink-400' },
+  { tx: '58px', ty: '-44px', scale: 0.5, delay: '70ms', color: 'text-rose-400 fill-rose-400' },
+  { tx: '-44px', ty: '42px', scale: 0.45, delay: '90ms', color: 'text-rose-300 fill-rose-300' },
+  { tx: '48px', ty: '40px', scale: 0.5, delay: '60ms', color: 'text-pink-300 fill-pink-300' },
+];
+
+let nextNudgeId = 1;
+
 export const LoveNudgeOverlay: React.FC = () => {
   const { activeNudge, clearNudge } = usePresenceStore();
+  const [nudges, setNudges] = useState<NudgeItem[]>([]);
 
-  if (!activeNudge) return null;
+  useEffect(() => {
+    if (!activeNudge) return;
+    const id = nextNudgeId++;
+    setNudges((prev) => [...prev.slice(-12), { id, fromUsername: activeNudge.fromUsername }]);
+    clearNudge();
+
+    const timer = setTimeout(() => {
+      setNudges((prev) => prev.filter((n) => n.id !== id));
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [activeNudge, clearNudge]);
+
+  if (nudges.length === 0) return null;
 
   return (
-    <div
-      onClick={clearNudge}
-      className="fixed inset-0 pointer-events-auto z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm animate-in fade-in duration-300 cursor-pointer p-4 select-none"
-      style={{ paddingBottom: 'max(16px, env(safe-area-inset-bottom))' }}
-    >
-      {/* Radial glow background */}
-      <div className="absolute w-80 sm:w-96 h-80 sm:h-96 bg-gray-900 rounded-full blur-3xl animate-pulse pointer-events-none" />
+    <div className="fixed inset-0 pointer-events-none z-50 flex flex-col items-center justify-center select-none">
+      {nudges.map((item) => (
+        <div key={item.id} className="absolute flex flex-col items-center">
+          {BURST_HEARTS.map((h, idx) => (
+            <Heart
+              key={idx}
+              className={`ig-burst-heart absolute w-10 h-10 ${h.color}`}
+              style={
+                {
+                  '--tx': h.tx,
+                  '--ty': h.ty,
+                  '--s': h.scale,
+                  animationDelay: h.delay,
+                } as React.CSSProperties
+              }
+            />
+          ))}
 
-      {/* Floating Animated Card */}
-      <div className="relative flex flex-col items-center bg-gradient-to-b from-[#1E1226] to-[#120B18] border border-gray-300 rounded-3xl p-6 sm:p-8 shadow-2xl max-w-sm w-full text-center transform transition-all animate-in zoom-in-90 duration-300">
-        <div className="relative mb-4">
-          <div className="w-20 h-20 rounded-full bg-gradient-to-tr bg-gray-900 bg-gray-900 bg-gray-900 flex items-center justify-center shadow-lg shadow-xs animate-bounce">
-            <Heart className="w-10 h-10 text-white fill-white animate-pulse" />
+          <div className="ig-heart-pop flex flex-col items-center gap-2">
+            <div className="p-4 rounded-full bg-white border border-pink-200 shadow-md">
+              <Heart className="w-16 h-16 text-rose-500 fill-rose-500" />
+            </div>
+            <span className="px-3 py-1 rounded-full bg-white border border-pink-200 text-xs font-medium text-gray-800 shadow-xs">
+              {item.fromUsername}
+            </span>
           </div>
-          <div className="absolute -top-1 -right-1 w-6 h-6 rounded-full bg-gray-100 animate-ping pointer-events-none" />
         </div>
+      ))}
 
-        <h3 className="text-xl font-bold text-white font-serif mb-1">
-          {activeNudge.fromUsername}
-        </h3>
-        <p className="text-rose-200 text-sm font-medium mb-3">
-          {activeNudge.message}
-        </p>
-
-        <span className="text-xs text-muted font-sans bg-black/40 px-3 py-1 rounded-full border border-white/5">
-          Tap anywhere to dismiss
-        </span>
-      </div>
+      <style>{`
+        @keyframes igHeartPop {
+          0% { opacity: 0; transform: scale(0.3); }
+          25% { opacity: 1; transform: scale(1.2); }
+          45% { opacity: 1; transform: scale(0.95); }
+          75% { opacity: 1; transform: scale(1); }
+          100% { opacity: 0; transform: scale(1.06); }
+        }
+        @keyframes igBurstHeart {
+          0% { opacity: 0; transform: translate(0, 0) scale(0.2); }
+          30% { opacity: 1; transform: translate(calc(var(--tx) * 0.6), calc(var(--ty) * 0.6)) scale(var(--s)); }
+          100% { opacity: 0; transform: translate(var(--tx), var(--ty)) scale(calc(var(--s) * 0.8)); }
+        }
+        .ig-heart-pop {
+          animation: igHeartPop 1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        .ig-burst-heart {
+          animation: igBurstHeart 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+      `}</style>
     </div>
   );
 };

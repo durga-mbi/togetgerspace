@@ -43,7 +43,6 @@ export const RoomPage: React.FC = () => {
   const [showTerms, setShowTerms] = useState(false);
   const [showCameraPreview, setShowCameraPreview] = useState(false);
   const [inRoom, setInRoom] = useState(() => getSocket()?.connected ?? false);
-  const [nudgeSending, setNudgeSending] = useState(false);
 
   // Load couple details
   useEffect(() => {
@@ -100,13 +99,10 @@ export const RoomPage: React.FC = () => {
     const socket = getSocket() || initSocket();
     if (!socket) return;
 
-    setNudgeSending(true);
     socket.emit('presence:love_nudge', {
       type: 'heartbeat',
       message: 'sent you a love heartbeat ❤️',
     });
-
-    setTimeout(() => setNudgeSending(false), 800);
   };
 
   const partnerName = coupleData?.partner?.name || 'Partner';
@@ -221,8 +217,7 @@ export const RoomPage: React.FC = () => {
           {/* Heartbeat / Love Nudge Button */}
           <button
             onClick={handleSendNudge}
-            disabled={nudgeSending}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium text-white bg-gray-900 hover:bg-gray-800 disabled:opacity-50 transition-colors"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium text-white bg-gray-900 hover:bg-gray-800 active:scale-95 transition-all"
           >
             <Heart className="w-3.5 h-3.5" />
             <span className="hidden xs:inline">Send Nudge</span>

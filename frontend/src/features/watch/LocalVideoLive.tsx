@@ -582,6 +582,12 @@ export const LocalVideoLive: React.FC<LocalVideoLiveProps> = ({ roomId, partnerN
       if (streamRef.current) {
         streamRef.current.getTracks().forEach((t) => t.stop());
       }
+      if (hostAudioCtxRef.current) {
+        hostAudioCtxRef.current.close().catch(() => {});
+      }
+      if (audioCtxRef.current) {
+        audioCtxRef.current.close().catch(() => {});
+      }
     };
   }, [cleanupPeer, roomId]);
 
