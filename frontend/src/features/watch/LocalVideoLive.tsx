@@ -29,6 +29,18 @@ const ICE_SERVERS: RTCConfiguration = {
   ],
 };
 
+type VideoQuality = 'auto' | '1080p' | '720p' | '480p';
+
+const QUALITY_PRESETS: Record<
+  VideoQuality,
+  { label: string; maxBitrate: number; scaleDownBy: number }
+> = {
+  auto: { label: 'Auto (Sharp)', maxBitrate: 4_000_000, scaleDownBy: 1 },
+  '1080p': { label: '1080p HD', maxBitrate: 5_000_000, scaleDownBy: 1 },
+  '720p': { label: '720p', maxBitrate: 2_500_000, scaleDownBy: 1.5 },
+  '480p': { label: '480p', maxBitrate: 1_000_000, scaleDownBy: 2 },
+};
+
 const formatFileSize = (bytes: number): string => {
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
@@ -93,6 +105,7 @@ export const LocalVideoLive: React.FC<LocalVideoLiveProps> = ({ roomId, partnerN
   const [isMuted, setIsMuted] = useState(false);
   const [viewerVolume, setViewerVolume] = useState(1.0);
   const [playbackRate, setPlaybackRate] = useState(1);
+  const [videoQuality, setVideoQuality] = useState<VideoQuality>('auto');
   const [isDragging, setIsDragging] = useState(false);
 
   const localVideoRef = useRef<HTMLVideoElement | null>(null);
@@ -232,6 +245,26 @@ export const LocalVideoLive: React.FC<LocalVideoLiveProps> = ({ roomId, partnerN
     setError(null);
   }, [cleanupPeer, objectUrl, roomId]);
 
+  const applyVideoQuality = useCallback(
+    async (pc: RTCPeerConnection, quality: VideoQuality) => {
+      const videoSender = pc
+        .getSenders()
+        .find((s) => s.track?.kind === 'video');
+      if (!videoSender) return;
+
+      const preset = QUALITY_PRESETS[quality];
+      const params = videoSender.getParameters();
+      if (!params.encodings || params.encodings.length === 0) {
+        params.encodings = [{}];
+      }
+      params.encodings[0].maxBitrate = preset.maxBitrate;
+      params.encodings[0].scaleResolutionDownBy = preset.scaleDownBy;
+      (params as any).degradationPreference = 'maintain-resolution';
+      await videoSender.setParameters(params);
+    },
+    [],
+  );
+
   const createPeerAndSendOffer = useCallback(
     async (stream: MediaStream) => {
       const socket = getSocket() || initSocket();
@@ -244,6 +277,7 @@ export const LocalVideoLive: React.FC<LocalVideoLiveProps> = ({ roomId, partnerN
       stream.getTracks().forEach((track) => {
         pc.addTrack(track, stream);
       });
+      await applyVideoQuality(pc, videoQuality);
 
       pc.onicecandidate = (event) => {
         if (event.candidate) {
@@ -496,12 +530,25 @@ export const LocalVideoLive: React.FC<LocalVideoLiveProps> = ({ roomId, partnerN
       }
     };
 
+    const handleQualityChanged = async (data: { quality: VideoQuality }) => {
+      if (!data?.quality || !QUALITY_PRESETS[data.quality]) return;
+      setVideoQuality(data.quality);
+      if (roleRef.current === 'host' && peerRef.current) {
+        try {
+          await applyVideoQuality(peerRef.current, data.quality);
+        } catch (err: any) {
+          setError(err?.message || 'Failed to update video quality.');
+        }
+      }
+    };
+
     socket.on('local_video:started', handleStarted);
     socket.on('local_video:stopped', handleStopped);
     socket.on('local_video:offer', handleOffer);
     socket.on('local_video:answer', handleAnswer);
     socket.on('local_video:ice_candidate', handleIceCandidate);
     socket.on('local_video:offer_requested', handleOfferRequested);
+    socket.on('local_video:quality_changed', handleQualityChanged);
 
     // Ask if a stream is already active in the room
     socket.emit('local_video:request_offer', { roomId });
@@ -513,8 +560,9 @@ export const LocalVideoLive: React.FC<LocalVideoLiveProps> = ({ roomId, partnerN
       socket.off('local_video:answer', handleAnswer);
       socket.off('local_video:ice_candidate', handleIceCandidate);
       socket.off('local_video:offer_requested', handleOfferRequested);
+      socket.off('local_video:quality_changed', handleQualityChanged);
     };
-  }, [cleanupPeer, createPeerAndSendOffer, roomId]);
+  }, [applyVideoQuality, cleanupPeer, createPeerAndSendOffer, roomId]);
 
   // Attach remote stream once viewer <video> mounts
   useEffect(() => {
@@ -619,6 +667,19 @@ export const LocalVideoLive: React.FC<LocalVideoLiveProps> = ({ roomId, partnerN
     setPlaybackRate(rate);
     if (localVideoRef.current) {
       localVideoRef.current.playbackRate = rate;
+    }
+  };
+
+  const handleQualityChange = async (quality: VideoQuality) => {
+    setVideoQuality(quality);
+    const socket = getSocket();
+    socket?.emit('local_video:quality', { roomId, quality });
+    if (roleRef.current !== 'host' || !peerRef.current) return;
+    try {
+      setError(null);
+      await applyVideoQuality(peerRef.current, quality);
+    } catch (err: any) {
+      setError(err?.message || 'Failed to update video quality.');
     }
   };
 
@@ -740,6 +801,18 @@ export const LocalVideoLive: React.FC<LocalVideoLiveProps> = ({ roomId, partnerN
                 <RotateCw className="w-3.5 h-3.5" />
               </button>
               <select
+                value={videoQuality}
+                onChange={(e) => handleQualityChange(e.target.value as VideoQuality)}
+                className="px-2 py-1.5 rounded-md bg-white text-gray-700 border border-gray-300 text-xs font-medium focus:outline-none"
+                title="Stream quality / bitrate"
+              >
+                {(Object.keys(QUALITY_PRESETS) as VideoQuality[]).map((q) => (
+                  <option key={q} value={q}>
+                    {QUALITY_PRESETS[q].label}
+                  </option>
+                ))}
+              </select>
+              <select
                 value={playbackRate}
                 onChange={(e) => handlePlaybackRate(parseFloat(e.target.value))}
                 className="px-2 py-1.5 rounded-md bg-white text-gray-700 border border-gray-300 text-xs font-medium focus:outline-none"
@@ -833,6 +906,18 @@ export const LocalVideoLive: React.FC<LocalVideoLiveProps> = ({ roomId, partnerN
             </div>
 
             <div className="flex items-center gap-2">
+              <select
+                value={videoQuality}
+                onChange={(e) => handleQualityChange(e.target.value as VideoQuality)}
+                className="px-2 py-1.5 rounded-md bg-white text-gray-700 border border-gray-300 text-xs font-medium focus:outline-none"
+                title="Request stream quality / clarity"
+              >
+                {(Object.keys(QUALITY_PRESETS) as VideoQuality[]).map((q) => (
+                  <option key={q} value={q}>
+                    {QUALITY_PRESETS[q].label}
+                  </option>
+                ))}
+              </select>
               <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/5 border border-white/5">
                 <button
                   onClick={handleToggleMute}

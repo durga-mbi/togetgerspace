@@ -501,6 +501,16 @@ export class SocketServer {
         });
       });
 
+      socket.on(
+        'local_video:quality',
+        (data: { roomId: string; quality: string }) => {
+          socket.to(`room:${data.roomId}`).emit('local_video:quality_changed', {
+            quality: data.quality,
+            fromUsername: user.username,
+          });
+        },
+      );
+
       // ─── 3c. Live Room Camera (WebRTC Signaling, no recording) ────
       socket.on('cam:join', (data: { roomId: string }) => {
         socket.to(`room:${data.roomId}`).emit('cam:peer_joined', {

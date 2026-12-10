@@ -151,7 +151,7 @@ export const extractYoutubeId = (input: string): string | null => {
 export const WatchPartyPanel: React.FC<WatchPartyPanelProps> = ({ roomId, partnerName }) => {
   const [watchMode, setWatchMode] = useState<'youtube' | 'local'>(() => {
     const saved = roomId ? sessionStorage.getItem(`room:${roomId}:watchMode`) : null;
-    return saved === 'local' ? 'local' : 'youtube';
+    return saved === 'youtube' ? 'youtube' : 'local';
   });
 
   useEffect(() => {

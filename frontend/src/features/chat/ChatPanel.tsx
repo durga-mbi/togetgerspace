@@ -230,19 +230,6 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({ roomId, partnerName }) => 
             </p>
           </div>
         </div>
-
-        {/* Quick Love Notes Trigger */}
-        <button
-          onClick={() => setShowLoveNotes(!showLoveNotes)}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border transition-colors ${
-            showLoveNotes
-              ? 'bg-gray-900 text-white border-gray-900'
-              : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
-          }`}
-        >
-          <BookHeart className="w-3.5 h-3.5" />
-          <span>Love Notes</span>
-        </button>
       </div>
 
       {/* ─── Love Notes Drawer ──────────────────────────────────────── */}

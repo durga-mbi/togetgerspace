@@ -5,9 +5,7 @@ import {
   ArrowLeft,
   MessageCircle,
   Tv,
-  Smile,
   Radio,
-  Check,
   Wifi,
 } from 'lucide-react';
 import { useAuthStore } from '../auth/authStore';
@@ -21,15 +19,6 @@ import { CameraRecorder } from './CameraRecorder';
 import { TermsModal } from './TermsModal';
 import { coupleApi } from '../couple/coupleApi';
 import type { CoupleData } from '@/types';
-
-const STATUS_PRESETS = [
-  { emoji: '🥺', text: 'Missing you' },
-  { emoji: '📚', text: 'Studying / Working' },
-  { emoji: '🎧', text: 'Listening to music' },
-  { emoji: '🍿', text: 'Ready for movie night' },
-  { emoji: '😴', text: 'Sleepy cuddle mode' },
-  { emoji: '☕', text: 'Taking a break' },
-];
 
 export const RoomPage: React.FC = () => {
   const { roomId } = useParams<{ roomId: string }>();
@@ -54,9 +43,6 @@ export const RoomPage: React.FC = () => {
   const [showCameraPreview, setShowCameraPreview] = useState(false);
   const [inRoom, setInRoom] = useState(() => getSocket()?.connected ?? false);
   const [nudgeSending, setNudgeSending] = useState(false);
-  const [showStatusPicker, setShowStatusPicker] = useState(false);
-  const [myCustomStatus, setMyCustomStatus] = useState<string>('');
-  const [myEmoji, setMyEmoji] = useState<string>('❤');
 
   // Load couple details
   useEffect(() => {
@@ -120,21 +106,6 @@ export const RoomPage: React.FC = () => {
     });
 
     setTimeout(() => setNudgeSending(false), 800);
-  };
-
-  // Update Mood Status
-  const handleSelectStatus = (preset: { emoji: string; text: string }) => {
-    setMyEmoji(preset.emoji);
-    setMyCustomStatus(preset.text);
-    setShowStatusPicker(false);
-
-    const socket = getSocket() || initSocket();
-    if (socket) {
-      socket.emit('presence:status_update', {
-        statusText: preset.text,
-        emoji: preset.emoji,
-      });
-    }
   };
 
   const partnerName = coupleData?.partner?.name || 'Partner';
@@ -239,45 +210,8 @@ export const RoomPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Right: Actions (Status, Heartbeat Nudge) */}
+        {/* Right: Actions (Heartbeat Nudge) */}
         <div className="flex items-center gap-2">
-          {/* Status Mood Button */}
-          <div className="relative">
-            <button
-              onClick={() => setShowStatusPicker(!showStatusPicker)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-white hover:bg-gray-50 text-xs font-medium text-gray-700 border border-gray-300 transition-colors"
-            >
-              <Smile className="w-4 h-4 text-gray-500" />
-              <span className="hidden sm:inline">
-                {myCustomStatus ? `${myEmoji} ${myCustomStatus}` : 'Set Mood'}
-              </span>
-            </button>
-
-            {/* Status Picker Dropdown */}
-            {showStatusPicker && (
-              <div className="absolute right-0 mt-2 w-64 bg-white border border-gray-200 rounded-lg p-1.5 shadow-lg z-30">
-                <div className="px-2.5 py-2 border-b border-gray-100">
-                  <p className="text-xs font-semibold text-gray-900">Set status</p>
-                </div>
-                <div className="py-1 space-y-0.5">
-                  {STATUS_PRESETS.map((p) => (
-                    <button
-                      key={p.text}
-                      onClick={() => handleSelectStatus(p)}
-                      className="w-full flex items-center justify-between px-2.5 py-2 rounded-md text-xs text-left hover:bg-gray-100 text-gray-700 hover:text-gray-900 transition-colors"
-                    >
-                      <span className="flex items-center gap-2">
-                        <span>{p.emoji}</span>
-                        <span>{p.text}</span>
-                      </span>
-                      {myCustomStatus === p.text && <Check className="w-3.5 h-3.5 text-gray-900" />}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-
           {/* Heartbeat / Love Nudge Button */}
           <button
             onClick={handleSendNudge}
