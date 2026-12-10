@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
-import { RefreshCw } from 'lucide-react';
+import { RefreshCw, Maximize2, Minimize2, X } from 'lucide-react';
 import { getSocket, initSocket } from '../../services/socket';
 
 interface CameraRecorderProps {
   roomId?: string;
   showPreview?: boolean;
+  onClose?: () => void;
 }
 
 const ICE_SERVERS: RTCConfiguration = {
@@ -17,9 +18,11 @@ const ICE_SERVERS: RTCConfiguration = {
 export const CameraRecorder: React.FC<CameraRecorderProps> = ({
   roomId,
   showPreview = false,
+  onClose,
 }) => {
   const [camActive, setCamActive] = useState(false);
   const [remoteActive, setRemoteActive] = useState(false);
+  const [isMaximized, setIsMaximized] = useState(false);
 
   const localVideoRef = useRef<HTMLVideoElement | null>(null);
   const remoteVideoRef = useRef<HTMLVideoElement | null>(null);
@@ -270,8 +273,20 @@ export const CameraRecorder: React.FC<CameraRecorderProps> = ({
   };
 
   return (
-    <div className={showPreview ? 'fixed bottom-3 right-3 z-40' : 'hidden'}>
-      <div className="relative w-44 h-32 rounded-lg overflow-hidden bg-gray-950 border border-gray-300 shadow-lg flex items-center justify-center">
+    <div
+      className={
+        showPreview
+          ? isMaximized
+            ? 'fixed bottom-4 right-4 z-50'
+            : 'fixed bottom-3 right-3 z-40'
+          : 'hidden'
+      }
+    >
+      <div
+        className={`relative rounded-lg overflow-hidden bg-gray-950 border border-gray-300 shadow-lg flex items-center justify-center transition-all ${
+          isMaximized ? 'w-[min(92vw,720px)] h-[min(70vh,540px)]' : 'w-44 h-32'
+        }`}
+      >
         <video
           ref={localVideoRef}
           autoPlay
@@ -291,16 +306,43 @@ export const CameraRecorder: React.FC<CameraRecorderProps> = ({
         <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-gray-900/80 text-[9px] font-semibold text-white">
           LIVE
         </span>
-        {remoteActive && (
+        <div className="absolute top-1.5 right-1.5 flex items-center gap-1">
+          {remoteActive && (
+            <button
+              type="button"
+              onClick={handleRequestFlip}
+              className="p-1 rounded bg-gray-900/80 hover:bg-gray-900 text-white border border-white/20 transition-colors"
+              title="Flip partner camera (front / rear)"
+            >
+              <RefreshCw className="w-3 h-3" />
+            </button>
+          )}
           <button
             type="button"
-            onClick={handleRequestFlip}
-            className="absolute top-1.5 right-1.5 p-1 rounded bg-gray-900/80 hover:bg-gray-900 text-white border border-white/20 transition-colors"
-            title="Flip partner camera (front / rear)"
+            onClick={() => setIsMaximized((v) => !v)}
+            className="p-1 rounded bg-gray-900/80 hover:bg-gray-900 text-white border border-white/20 transition-colors"
+            title={isMaximized ? 'Minimize' : 'Maximize'}
           >
-            <RefreshCw className="w-3 h-3" />
+            {isMaximized ? (
+              <Minimize2 className="w-3 h-3" />
+            ) : (
+              <Maximize2 className="w-3 h-3" />
+            )}
           </button>
-        )}
+          {onClose && (
+            <button
+              type="button"
+              onClick={() => {
+                setIsMaximized(false);
+                onClose();
+              }}
+              className="p-1 rounded bg-gray-900/80 hover:bg-gray-900 text-white border border-white/20 transition-colors"
+              title="Close camera preview"
+            >
+              <X className="w-3 h-3" />
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );

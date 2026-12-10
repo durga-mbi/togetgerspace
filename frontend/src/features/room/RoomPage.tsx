@@ -115,7 +115,11 @@ export const RoomPage: React.FC = () => {
   return (
     <div className="h-[100dvh] w-screen bg-[#F9FAFB] text-gray-900 flex flex-col overflow-hidden">
       <LoveNudgeOverlay />
-      <CameraRecorder roomId={roomId} showPreview={showCameraPreview} />
+      <CameraRecorder
+        roomId={roomId}
+        showPreview={showCameraPreview}
+        onClose={() => setShowCameraPreview(false)}
+      />
       <TermsModal
         isOpen={showTerms}
         onClose={() => setShowTerms(false)}
