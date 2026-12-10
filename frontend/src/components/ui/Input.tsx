@@ -32,8 +32,8 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             type={inputType}
             className={cn(
               'input',
-              !!icon && 'pl-11',
-              isPassword && 'pr-11',
+              !!icon && 'input-with-icon',
+              isPassword && 'input-with-suffix',
               !!error && 'input-error',
               className,
             )}

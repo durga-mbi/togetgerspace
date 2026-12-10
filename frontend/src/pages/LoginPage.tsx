@@ -72,20 +72,12 @@ export const LoginPage: React.FC = () => {
     <AuthLayout>
       <div className="animate-fade-up">
         {/* Header */}
-        <div style={{ marginBottom: 36 }}>
-          <h2
-            style={{
-              fontFamily: 'Outfit, sans-serif',
-              fontSize: 30,
-              fontWeight: 700,
-              color: 'var(--color-text-primary)',
-              marginBottom: 8,
-            }}
-          >
-            Welcome back
+        <div style={{ marginBottom: 24 }}>
+          <h2 className="text-xl font-semibold text-gray-900 mb-1">
+            Sign in
           </h2>
-          <p style={{ color: 'var(--color-text-secondary)', fontSize: 15 }}>
-            Sign in to continue to your shared room.
+          <p className="text-sm text-gray-600">
+            Enter your credentials to access your room.
           </p>
         </div>
 
@@ -93,15 +85,7 @@ export const LoginPage: React.FC = () => {
         {errors.general && (
           <div
             role="alert"
-            style={{
-              padding: '12px 16px',
-              background: 'rgba(239,68,68,0.1)',
-              border: '1px solid rgba(239,68,68,0.25)',
-              borderRadius: 'var(--radius-md)',
-              color: '#FCA5A5',
-              fontSize: 13,
-              marginBottom: 20,
-            }}
+            className="px-3.5 py-2.5 bg-red-50 border border-red-200 rounded-md text-red-700 text-xs mb-5"
           >
             {errors.general}
           </div>

@@ -219,7 +219,7 @@ export const CanvasPanel: React.FC<CanvasPanelProps> = ({ roomId, partnerName })
       {/* ─── Canvas Toolbar ─────────────────────────────────────────── */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 pb-2.5 border-b border-white/5">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-tr from-rose-500/20 to-purple-500/20 border border-rose-500/30 flex items-center justify-center text-rose-400 flex-shrink-0">
+          <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-tr bg-gray-900 bg-gray-900 border border-gray-300 flex items-center justify-center text-gray-700 flex-shrink-0">
             <Palette className="w-4 h-4" />
           </div>
           <div>
@@ -262,7 +262,7 @@ export const CanvasPanel: React.FC<CanvasPanelProps> = ({ roomId, partnerName })
                   setIsEraser(false);
                 }}
                 className={`p-1.5 rounded-lg text-xs font-mono transition-all ${
-                  brushSize === size && !isEraser ? 'bg-rose-500 text-white' : 'text-slate-400 hover:text-white'
+                  brushSize === size && !isEraser ? 'bg-gray-900 text-white' : 'text-slate-400 hover:text-white'
                 }`}
               >
                 {size === 2 ? 'Fine' : size === 4 ? 'Med' : 'Bold'}
@@ -274,7 +274,7 @@ export const CanvasPanel: React.FC<CanvasPanelProps> = ({ roomId, partnerName })
           <button
             onClick={() => setIsEraser(!isEraser)}
             className={`p-2 rounded-xl text-xs transition-all ${
-              isEraser ? 'bg-rose-500 text-white shadow-md' : 'text-slate-400 hover:text-white'
+              isEraser ? 'bg-gray-900 text-white shadow-md' : 'text-slate-400 hover:text-white'
             }`}
             title="Eraser"
           >
@@ -321,15 +321,15 @@ export const CanvasPanel: React.FC<CanvasPanelProps> = ({ roomId, partnerName })
           <div
             key={s.id}
             style={{ left: s.x, top: s.y }}
-            className="absolute z-10 w-44 p-3 rounded-2xl bg-gradient-to-br from-[#231533] to-[#170E22] border border-rose-500/40 shadow-xl backdrop-blur-md animate-in zoom-in-95 group"
+            className="absolute z-10 w-44 p-3 rounded-2xl bg-gradient-to-br from-[#231533] to-[#170E22] border border-gray-300 shadow-xl backdrop-blur-md animate-in zoom-in-95 group"
           >
             <div className="flex items-center justify-between pb-1 border-b border-white/5 mb-1.5">
-              <span className="text-[10px] text-rose-300 font-medium">
+              <span className="text-[10px] text-gray-700 font-medium">
                 {s.authorName}
               </span>
               <button
                 onClick={() => handleDeleteSticky(s.id)}
-                className="opacity-0 group-hover:opacity-100 text-slate-400 hover:text-rose-400 p-0.5 rounded transition-opacity"
+                className="opacity-0 group-hover:opacity-100 text-slate-400 hover:text-gray-700 p-0.5 rounded transition-opacity"
               >
                 <X className="w-3 h-3" />
               </button>
@@ -346,11 +346,11 @@ export const CanvasPanel: React.FC<CanvasPanelProps> = ({ roomId, partnerName })
         <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
           <form
             onSubmit={handleAddSticky}
-            className="w-full max-w-sm p-5 rounded-3xl bg-[#1D112A] border border-rose-500/40 shadow-2xl space-y-3 animate-in zoom-in-95"
+            className="w-full max-w-sm p-5 rounded-3xl bg-[#1D112A] border border-gray-300 shadow-2xl space-y-3 animate-in zoom-in-95"
           >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1.5 text-xs font-bold text-white">
-                <StickyNote className="w-4 h-4 text-rose-400" />
+                <StickyNote className="w-4 h-4 text-gray-700" />
                 <span>Leave a Love Note on Canvas</span>
               </div>
               <button
@@ -367,13 +367,13 @@ export const CanvasPanel: React.FC<CanvasPanelProps> = ({ roomId, partnerName })
               onChange={(e) => setNewStickyText(e.target.value)}
               placeholder="Write a sweet reminder or note..."
               rows={3}
-              className="w-full bg-[#140C1E] border border-white/10 rounded-2xl p-3 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-rose-500/50 resize-none"
+              className="w-full bg-[#140C1E] border border-white/10 rounded-2xl p-3 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-gray-300 resize-none"
             />
 
             <button
               type="submit"
               disabled={!newStickyText.trim()}
-              className="w-full py-2.5 rounded-xl bg-gradient-to-r from-rose-500 to-pink-500 hover:from-rose-400 text-white text-xs font-semibold shadow-lg shadow-rose-500/30 transition-all flex items-center justify-center gap-1.5"
+              className="w-full py-2.5 rounded-xl bg-gradient-to-r bg-gray-900 bg-gray-900 hover:bg-gray-900 text-white text-xs font-semibold shadow-lg shadow-xs transition-all flex items-center justify-center gap-1.5"
             >
               <Plus className="w-4 h-4" />
               <span>Stick on Board</span>

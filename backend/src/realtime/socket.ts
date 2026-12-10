@@ -9,6 +9,8 @@ import { Couple } from '../modules/couples/couple.model';
 import { Room } from '../modules/rooms/room.model';
 import { Message, MessageType } from '../modules/messages/message.model';
 
+export const getIO = (): Server | null => (SocketServer as any).instance?.io ?? null;
+
 export class SocketServer {
   private static instance: SocketServer;
   public io: Server;

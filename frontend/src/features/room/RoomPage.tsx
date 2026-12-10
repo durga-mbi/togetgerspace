@@ -40,7 +40,16 @@ export const RoomPage: React.FC = () => {
   useSocketEvents(roomId);
 
   const [coupleData, setCoupleData] = useState<CoupleData | null>(null);
-  const [activeTab, setActiveTab] = useState<'chat' | 'watch'>('chat');
+  const [activeTab, setActiveTab] = useState<'chat' | 'watch'>(() => {
+    const saved = roomId ? sessionStorage.getItem(`room:${roomId}:activeTab`) : null;
+    return saved === 'watch' ? 'watch' : 'chat';
+  });
+
+  useEffect(() => {
+    if (roomId) {
+      sessionStorage.setItem(`room:${roomId}:activeTab`, activeTab);
+    }
+  }, [roomId, activeTab]);
   const [showTerms, setShowTerms] = useState(false);
   const [showCameraPreview, setShowCameraPreview] = useState(false);
   const [inRoom, setInRoom] = useState(() => getSocket()?.connected ?? false);
@@ -133,7 +142,7 @@ export const RoomPage: React.FC = () => {
   const isPartnerOnline = partnerStatus === 'online' || isPartnerInRoom;
 
   return (
-    <div className="h-[100dvh] w-screen bg-[#0A070D] text-slate-100 flex flex-col selection:bg-rose-500/30 overflow-hidden">
+    <div className="h-[100dvh] w-screen bg-[#F9FAFB] text-gray-900 flex flex-col overflow-hidden">
       <LoveNudgeOverlay />
       <CameraRecorder roomId={roomId} showPreview={showCameraPreview} />
       <TermsModal
@@ -143,41 +152,38 @@ export const RoomPage: React.FC = () => {
         onToggleCameraPreview={() => setShowCameraPreview((v) => !v)}
       />
 
-      {/* ─── Ambient Glow Header ─────────────────────────────────────── */}
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-4xl h-36 bg-gradient-to-b from-rose-500/10 via-purple-600/5 to-transparent blur-2xl pointer-events-none" />
-
       {/* ─── Top Navbar ─────────────────────────────────────────────── */}
-      <header className="sticky top-0 z-30 border-b border-white/5 bg-[#110B18]/90 backdrop-blur-md px-3 lg:px-8 py-2.5 flex items-center justify-between flex-shrink-0 gap-2">
+      <header className="sticky top-0 z-30 border-b border-gray-200 bg-white px-4 lg:px-8 py-2.5 flex items-center justify-between flex-shrink-0 gap-2">
         {/* Left: Back & Room Info */}
         <div className="flex items-center gap-3">
           <button
             onClick={() => navigate('/dashboard')}
-            className="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white transition-all duration-200 border border-white/5"
+            className="p-2 rounded-md bg-white hover:bg-gray-100 text-gray-600 hover:text-gray-900 transition-colors border border-gray-200"
             title="Back to Dashboard"
           >
-            <ArrowLeft className="w-5 h-5" />
+            <ArrowLeft className="w-4 h-4" />
           </button>
 
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="font-serif text-base lg:text-lg font-bold text-white tracking-wide">
+              <h1 className="text-base font-semibold text-gray-900 tracking-tight">
                 Our Space
               </h1>
               <span
-                className={`flex items-center gap-1.5 text-xs font-mono px-2.5 py-0.5 rounded-full border transition-all ${
+                className={`flex items-center gap-1.5 text-[11px] font-medium px-2 py-0.5 rounded border ${
                   inRoom
-                    ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
-                    : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                    : 'bg-amber-50 text-amber-700 border-amber-200'
                 }`}
               >
                 {inRoom ? (
                   <>
-                    <Radio className="w-3 h-3 animate-pulse text-emerald-400" />
+                    <Radio className="w-3 h-3 text-emerald-600" />
                     LIVE
                   </>
                 ) : (
                   <>
-                    <Wifi className="w-3 h-3 animate-spin text-amber-400" />
+                    <Wifi className="w-3 h-3 text-amber-600" />
                     Connecting...
                   </>
                 )}
@@ -185,7 +191,7 @@ export const RoomPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowTerms(true)}
-                className="text-[11px] font-medium px-2 py-0.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white border border-white/10 transition-colors"
+                className="text-[11px] font-medium px-2 py-0.5 rounded bg-gray-100 hover:bg-gray-200 text-gray-700 border border-gray-200 transition-colors"
                 title="Terms & Conditions"
               >
                 TC
@@ -198,35 +204,35 @@ export const RoomPage: React.FC = () => {
         </div>
 
         {/* Center: Partner Presence Pill */}
-        <div className="hidden md:flex items-center gap-3 bg-[#1A1024]/80 border border-white/10 rounded-full px-4 py-1.5 shadow-inner">
+        <div className="hidden md:flex items-center gap-2.5 bg-gray-50 border border-gray-200 rounded-full px-3.5 py-1.5">
           <div className="relative">
-            <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-purple-500 to-rose-400 flex items-center justify-center text-xs font-bold text-white shadow-sm">
+            <div className="w-7 h-7 rounded-full bg-gray-900 flex items-center justify-center text-xs font-semibold text-white">
               {partnerName.charAt(0)}
             </div>
             <span
-              className={`absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-[#1A1024] ${
+              className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-white ${
                 isPartnerInRoom
-                  ? 'bg-emerald-400 animate-pulse'
+                  ? 'bg-emerald-500'
                   : isPartnerOnline
-                  ? 'bg-amber-400'
-                  : 'bg-slate-500'
+                  ? 'bg-amber-500'
+                  : 'bg-gray-400'
               }`}
             />
           </div>
 
           <div className="text-left">
             <div className="flex items-center gap-1.5">
-              <span className="text-xs font-medium text-white">{partnerName}</span>
-              <span className="text-[10px] text-slate-400">
+              <span className="text-xs font-medium text-gray-900">{partnerName}</span>
+              <span className="text-[11px] text-gray-500">
                 {isPartnerInRoom
-                  ? '• In room with you'
+                  ? '• In room'
                   : isPartnerOnline
-                  ? '• Online nearby'
+                  ? '• Online'
                   : '• Away'}
               </span>
             </div>
             {partnerCustomStatus && (
-              <p className="text-[11px] text-rose-300/90 truncate max-w-[140px]">
+              <p className="text-[11px] text-gray-600 truncate max-w-[140px]">
                 {partnerCustomEmoji} {partnerCustomStatus}
               </p>
             )}
@@ -239,9 +245,9 @@ export const RoomPage: React.FC = () => {
           <div className="relative">
             <button
               onClick={() => setShowStatusPicker(!showStatusPicker)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-medium text-slate-300 border border-white/5 transition-all"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-white hover:bg-gray-50 text-xs font-medium text-gray-700 border border-gray-300 transition-colors"
             >
-              <Smile className="w-4 h-4 text-purple-400" />
+              <Smile className="w-4 h-4 text-gray-500" />
               <span className="hidden sm:inline">
                 {myCustomStatus ? `${myEmoji} ${myCustomStatus}` : 'Set Mood'}
               </span>
@@ -249,22 +255,22 @@ export const RoomPage: React.FC = () => {
 
             {/* Status Picker Dropdown */}
             {showStatusPicker && (
-              <div className="absolute right-0 mt-2 w-64 bg-[#1B1126] border border-purple-500/30 rounded-2xl p-2 shadow-2xl z-30 animate-in fade-in zoom-in-95">
-                <div className="p-2 border-b border-white/5">
-                  <p className="text-xs font-semibold text-slate-200">Share your vibe with partner</p>
+              <div className="absolute right-0 mt-2 w-64 bg-white border border-gray-200 rounded-lg p-1.5 shadow-lg z-30">
+                <div className="px-2.5 py-2 border-b border-gray-100">
+                  <p className="text-xs font-semibold text-gray-900">Set status</p>
                 </div>
-                <div className="py-1 space-y-1">
+                <div className="py-1 space-y-0.5">
                   {STATUS_PRESETS.map((p) => (
                     <button
                       key={p.text}
                       onClick={() => handleSelectStatus(p)}
-                      className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs text-left hover:bg-white/5 text-slate-300 hover:text-white transition-all"
+                      className="w-full flex items-center justify-between px-2.5 py-2 rounded-md text-xs text-left hover:bg-gray-100 text-gray-700 hover:text-gray-900 transition-colors"
                     >
                       <span className="flex items-center gap-2">
                         <span>{p.emoji}</span>
                         <span>{p.text}</span>
                       </span>
-                      {myCustomStatus === p.text && <Check className="w-3.5 h-3.5 text-rose-400" />}
+                      {myCustomStatus === p.text && <Check className="w-3.5 h-3.5 text-gray-900" />}
                     </button>
                   ))}
                 </div>
@@ -276,23 +282,19 @@ export const RoomPage: React.FC = () => {
           <button
             onClick={handleSendNudge}
             disabled={nudgeSending}
-            className={`relative flex items-center gap-2 px-3 sm:px-4 py-2 sm:py-1.5 rounded-xl text-xs font-semibold text-white shadow-lg transition-all duration-200 transform active:scale-95 ${
-              nudgeSending
-                ? 'bg-rose-600 scale-105 shadow-rose-500/50'
-                : 'bg-gradient-to-r from-rose-500 to-pink-500 hover:from-rose-400 hover:to-pink-400 shadow-rose-500/20'
-            }`}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium text-white bg-gray-900 hover:bg-gray-800 disabled:opacity-50 transition-colors"
           >
-            <Heart className={`w-4 h-4 fill-white ${nudgeSending ? 'animate-ping' : 'animate-pulse'}`} />
-            <span className="hidden xs:inline">Send Love</span>
+            <Heart className="w-3.5 h-3.5" />
+            <span className="hidden xs:inline">Send Nudge</span>
           </button>
         </div>
       </header>
 
       {/* ─── Focused 2-Tab Segmented Switcher (Chat & Watch) ────────── */}
-      <div className="sticky top-[49px] lg:top-[57px] z-20 border-b border-white/5 bg-[#0E0814]/95 backdrop-blur-md px-3 sm:px-4 py-2 flex items-center justify-center flex-shrink-0">
-        <div className="grid grid-cols-2 gap-1.5 p-1 bg-[#160D1E] rounded-2xl border border-white/5 max-w-sm w-full">
+      <div className="sticky top-[49px] lg:top-[57px] z-20 border-b border-gray-200 bg-white px-4 py-2 flex items-center justify-center flex-shrink-0">
+        <div className="grid grid-cols-2 gap-1 p-1 bg-gray-100 rounded-lg border border-gray-200 max-w-sm w-full">
           {[
-            { id: 'chat', label: 'Chat', fullLabel: 'Chat & Love Notes', icon: MessageCircle },
+            { id: 'chat', label: 'Chat', fullLabel: 'Chat', icon: MessageCircle },
             { id: 'watch', label: 'Watch', fullLabel: 'Watch Party', icon: Tv },
           ].map((tab) => {
             const Icon = tab.icon;
@@ -301,10 +303,10 @@ export const RoomPage: React.FC = () => {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id as 'chat' | 'watch')}
-                className={`flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs font-semibold transition-all duration-200 active:scale-95 ${
+                className={`flex items-center justify-center gap-2 py-1.5 px-3 rounded-md text-xs font-medium transition-colors ${
                   isActive
-                    ? 'bg-gradient-to-r from-rose-500 to-pink-500 text-white shadow-md shadow-rose-500/30'
-                    : 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
+                    ? 'bg-white text-gray-900 shadow-xs border border-gray-200'
+                    : 'text-gray-600 hover:text-gray-900'
                 }`}
               >
                 <Icon className="w-4 h-4" />

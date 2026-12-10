@@ -149,7 +149,16 @@ export const extractYoutubeId = (input: string): string | null => {
 };
 
 export const WatchPartyPanel: React.FC<WatchPartyPanelProps> = ({ roomId, partnerName }) => {
-  const [watchMode, setWatchMode] = useState<'youtube' | 'local'>('youtube');
+  const [watchMode, setWatchMode] = useState<'youtube' | 'local'>(() => {
+    const saved = roomId ? sessionStorage.getItem(`room:${roomId}:watchMode`) : null;
+    return saved === 'local' ? 'local' : 'youtube';
+  });
+
+  useEffect(() => {
+    if (roomId) {
+      sessionStorage.setItem(`room:${roomId}:watchMode`, watchMode);
+    }
+  }, [roomId, watchMode]);
   const storageKey = `ts_watch_${roomId}`;
   const getInitialState = () => {
     try {
@@ -529,32 +538,32 @@ export const WatchPartyPanel: React.FC<WatchPartyPanelProps> = ({ roomId, partne
 
   return (
     <div
-      className="flex flex-col h-full w-full max-w-5xl mx-auto rounded-3xl bg-[#120B18]/95 border border-white/5 shadow-2xl backdrop-blur-xl overflow-y-auto relative p-3 sm:p-4 lg:p-6 space-y-4"
+      className="flex flex-col h-full w-full max-w-5xl mx-auto rounded-lg bg-white border border-gray-200 shadow-xs overflow-y-auto relative p-4 sm:p-5 lg:p-6 space-y-4"
       style={{ paddingBottom: 'max(16px, env(safe-area-inset-bottom))' }}
     >
       {/* ─── Watch Header ────────────────────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-3 border-b border-white/5">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-3 border-b border-gray-200">
         <div className="flex items-center gap-2.5">
-          <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-rose-500/20 to-purple-500/20 border border-rose-500/30 flex items-center justify-center text-rose-400">
-            <Tv className="w-5 h-5" />
+          <div className="w-9 h-9 rounded-md bg-gray-100 border border-gray-200 flex items-center justify-center text-gray-700">
+            <Tv className="w-4 h-4" />
           </div>
           <div>
             <div className="flex items-center gap-2 flex-wrap">
-              <h3 className="text-sm font-semibold text-white tracking-wide">
-                Synchronized Watch Party
+              <h3 className="text-sm font-semibold text-gray-900">
+                Watch Party
               </h3>
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-300 border border-rose-500/20 flex items-center gap-1">
-                <Clock className="w-2.5 h-2.5 text-rose-400" />
+              <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-gray-100 text-gray-700 border border-gray-200 flex items-center gap-1">
+                <Clock className="w-2.5 h-2.5 text-gray-500" />
                 <span>{formatTime(currentPlaybackTime)}</span>
               </span>
-              <div className="flex items-center bg-[#191024] p-0.5 rounded-xl border border-white/10 ml-1">
+              <div className="flex items-center bg-gray-100 p-0.5 rounded-md border border-gray-200 ml-1">
                 <button
                   type="button"
                   onClick={() => setWatchMode('youtube')}
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition-all flex items-center gap-1 ${
+                  className={`px-2.5 py-1 rounded text-[11px] font-medium transition-colors flex items-center gap-1 ${
                     watchMode === 'youtube'
-                      ? 'bg-rose-500 text-white shadow-sm'
-                      : 'text-slate-400 hover:text-white'
+                      ? 'bg-white text-gray-900 shadow-xs'
+                      : 'text-gray-600 hover:text-gray-900'
                   }`}
                 >
                   <Tv className="w-3 h-3" />
@@ -563,10 +572,10 @@ export const WatchPartyPanel: React.FC<WatchPartyPanelProps> = ({ roomId, partne
                 <button
                   type="button"
                   onClick={() => setWatchMode('local')}
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition-all flex items-center gap-1 ${
+                  className={`px-2.5 py-1 rounded text-[11px] font-medium transition-colors flex items-center gap-1 ${
                     watchMode === 'local'
-                      ? 'bg-rose-500 text-white shadow-sm'
-                      : 'text-slate-400 hover:text-white'
+                      ? 'bg-white text-gray-900 shadow-xs'
+                      : 'text-gray-600 hover:text-gray-900'
                   }`}
                 >
                   <Radio className="w-3 h-3" />
@@ -576,7 +585,7 @@ export const WatchPartyPanel: React.FC<WatchPartyPanelProps> = ({ roomId, partne
             </div>
             <p className="text-[11px] text-slate-400 truncate max-w-[280px] sm:max-w-md">
               {syncStatus ? (
-                <span className="text-rose-300 font-medium animate-pulse">{syncStatus}</span>
+                <span className="text-gray-700 font-medium animate-pulse">{syncStatus}</span>
               ) : (
                 `Watching together with ${partnerName} • ${currentTitle}`
               )}
@@ -596,7 +605,7 @@ export const WatchPartyPanel: React.FC<WatchPartyPanelProps> = ({ roomId, partne
                   setInputError(null);
                 }}
                 placeholder="Paste any YouTube link or Video ID..."
-                className="w-full bg-[#1C1224] border border-white/10 focus:border-rose-500/50 rounded-xl px-3.5 py-2 pl-9 pr-8 text-xs text-white placeholder-slate-500 focus:outline-none transition-all shadow-inner"
+                className="w-full bg-[#1C1224] border border-white/10 focus:border-gray-300 rounded-xl px-3.5 py-2 pl-9 pr-8 text-xs text-white placeholder-slate-500 focus:outline-none transition-all shadow-inner"
               />
               <Search className="w-4 h-4 text-slate-500 absolute left-3 top-2.5" />
               {videoUrl && (
@@ -612,14 +621,14 @@ export const WatchPartyPanel: React.FC<WatchPartyPanelProps> = ({ roomId, partne
             <button
               type="submit"
               disabled={!videoUrl.trim()}
-              className="px-4 py-2 rounded-xl bg-gradient-to-r from-rose-500 to-pink-500 hover:from-rose-400 text-white text-xs font-semibold disabled:opacity-40 transition-all shadow-md shadow-rose-500/20 active:scale-95 flex items-center gap-1.5 flex-shrink-0"
+              className="px-4 py-2 rounded-xl bg-gradient-to-r bg-gray-900 bg-gray-900 hover:bg-gray-900 text-white text-xs font-semibold disabled:opacity-40 transition-all shadow-md shadow-xs active:scale-95 flex items-center gap-1.5 flex-shrink-0"
             >
               <Play className="w-3.5 h-3.5 fill-white" />
               <span>Play</span>
             </button>
           </form>
           {inputError && (
-            <p className="text-[11px] text-rose-400 mt-1.5 flex items-center gap-1 animate-in fade-in slide-in-from-top-1">
+            <p className="text-[11px] text-gray-700 mt-1.5 flex items-center gap-1 animate-in fade-in slide-in-from-top-1">
               <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
               <span>{inputError}</span>
             </p>
@@ -652,8 +661,8 @@ export const WatchPartyPanel: React.FC<WatchPartyPanelProps> = ({ roomId, partne
             onClick={handleTogglePlay}
             className={`px-3 sm:px-3.5 py-2 rounded-xl text-white shadow-md transition-all transform active:scale-95 flex items-center gap-1.5 sm:gap-2 text-xs font-semibold ${
               isPlaying
-                ? 'bg-gradient-to-tr from-amber-600 to-rose-600 shadow-amber-500/20'
-                : 'bg-gradient-to-tr from-rose-500 to-pink-500 hover:from-rose-400 shadow-rose-500/30'
+                ? 'bg-gradient-to-tr from-amber-600 bg-gray-900 shadow-amber-500/20'
+                : 'bg-gradient-to-tr bg-gray-900 bg-gray-900 hover:bg-gray-900 shadow-xs'
             }`}
             title={isPlaying ? 'Pause for both' : 'Play for both'}
           >
@@ -673,10 +682,10 @@ export const WatchPartyPanel: React.FC<WatchPartyPanelProps> = ({ roomId, partne
           {/* Real-Time Timeline Resync Button */}
           <button
             onClick={handleResyncTimeline}
-            className="px-3 sm:px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-rose-300 border border-rose-500/20 hover:border-rose-500/40 transition-all flex items-center gap-1.5 text-xs font-medium active:scale-95 shadow-sm"
+            className="px-3 sm:px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-gray-700 border border-gray-300 hover:border-gray-300 transition-all flex items-center gap-1.5 text-xs font-medium active:scale-95 shadow-sm"
             title="Sync partner's timeline to match your exact current second"
           >
-            <RotateCcw className="w-3.5 h-3.5 text-rose-400 animate-spin-hover" />
+            <RotateCcw className="w-3.5 h-3.5 text-gray-700 animate-spin-hover" />
             <span><span className="hidden xs:inline">Sync </span>Timeline</span>
           </button>
 
@@ -695,8 +704,8 @@ export const WatchPartyPanel: React.FC<WatchPartyPanelProps> = ({ roomId, partne
 
         {/* Sync Info Pill */}
         <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1.5 text-xs text-rose-300/90 bg-rose-500/10 px-2.5 sm:px-3 py-1.5 rounded-xl border border-rose-500/20 font-medium">
-            <Users className="w-3.5 h-3.5 text-rose-400" />
+          <div className="flex items-center gap-1.5 text-xs text-gray-700 bg-gray-900 px-2.5 sm:px-3 py-1.5 rounded-xl border border-gray-300 font-medium">
+            <Users className="w-3.5 h-3.5 text-gray-700" />
             <span>Synced <span className="hidden sm:inline">with {partnerName}</span> ({formatTime(currentPlaybackTime)})</span>
           </div>
         </div>
@@ -705,7 +714,7 @@ export const WatchPartyPanel: React.FC<WatchPartyPanelProps> = ({ roomId, partne
       {/* ─── Curated Romantic & Relaxing Video Presets ──────────────── */}
       <div>
         <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-300 mb-2.5">
-          <Film className="w-3.5 h-3.5 text-rose-400" />
+          <Film className="w-3.5 h-3.5 text-gray-700" />
           <span>Quick Vibes for You & {partnerName}</span>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
@@ -718,23 +727,23 @@ export const WatchPartyPanel: React.FC<WatchPartyPanelProps> = ({ roomId, partne
                 onClick={() => handleLoadVideo(undefined, preset.id, preset.title)}
                 className={`p-3 rounded-2xl border text-left text-xs transition-all transform hover:scale-[1.01] flex items-center justify-between group ${
                   isCurrent
-                    ? 'bg-rose-500/15 border-rose-500/40 text-white shadow-sm'
-                    : 'bg-[#191024] border-white/5 hover:border-rose-500/30 text-slate-300 hover:text-white'
+                    ? 'bg-gray-900 border-gray-300 text-white shadow-sm'
+                    : 'bg-[#191024] border-white/5 hover:border-gray-300 text-slate-300 hover:text-white'
                 }`}
               >
                 <div className="flex items-center gap-2.5 truncate pr-2">
                   <div
                     className={`w-7 h-7 rounded-xl flex items-center justify-center flex-shrink-0 ${
                       isCurrent
-                        ? 'bg-rose-500 text-white'
-                        : 'bg-white/5 text-slate-400 group-hover:text-rose-400 group-hover:bg-rose-500/10'
+                        ? 'bg-gray-900 text-white'
+                        : 'bg-white/5 text-slate-400 group-hover:text-gray-700 group-hover:bg-gray-900'
                     }`}
                   >
                     <Icon className="w-3.5 h-3.5" />
                   </div>
                   <div className="truncate">
                     <p className="truncate font-medium leading-tight">{preset.title}</p>
-                    <span className="text-[10px] text-slate-500 group-hover:text-rose-300/80 font-mono">
+                    <span className="text-[10px] text-slate-500 group-hover:text-gray-700 font-mono">
                       {preset.tag}
                     </span>
                   </div>
@@ -742,8 +751,8 @@ export const WatchPartyPanel: React.FC<WatchPartyPanelProps> = ({ roomId, partne
                 <Play
                   className={`w-3.5 h-3.5 flex-shrink-0 transition-opacity ${
                     isCurrent
-                      ? 'fill-rose-400 text-rose-400 opacity-100'
-                      : 'opacity-0 group-hover:opacity-100 text-slate-400 group-hover:text-rose-400'
+                      ? 'fill-gray-900 text-gray-700 opacity-100'
+                      : 'opacity-0 group-hover:opacity-100 text-slate-400 group-hover:text-gray-700'
                   }`}
                 />
               </button>

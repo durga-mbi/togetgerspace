@@ -34,29 +34,29 @@ export const TermsModal: React.FC<TermsModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg rounded-2xl bg-[#160e20] border border-white/10 shadow-2xl overflow-hidden"
+        className="w-full max-w-lg rounded-lg bg-white border border-gray-200 shadow-lg overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-5 py-4 border-b border-white/10">
+        <div className="flex items-center justify-between px-5 py-3.5 border-b border-gray-200">
           <div className="flex items-center gap-2">
-            <FileText className="w-4 h-4 text-rose-400" />
-            <h2 className="text-sm font-semibold text-white">Terms &amp; Conditions</h2>
+            <FileText className="w-4 h-4 text-gray-500" />
+            <h2 className="text-sm font-semibold text-gray-900">Terms &amp; Conditions</h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors"
+            className="p-1.5 rounded-md text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors"
             aria-label="Close"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="px-5 py-4 max-h-[65vh] overflow-y-auto space-y-4 text-xs text-slate-300 leading-relaxed">
+        <div className="px-5 py-4 max-h-[65vh] overflow-y-auto space-y-4 text-xs text-gray-600 leading-relaxed">
           <p className="text-slate-400">
             Last updated: November 29, 2026
           </p>
@@ -154,11 +154,11 @@ export const TermsModal: React.FC<TermsModalProps> = ({
           </div>
         </div>
 
-        <div className="px-5 py-3 border-t border-white/10 flex justify-end">
+        <div className="px-5 py-3 border-t border-gray-200 bg-gray-50 flex justify-end">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-1.5 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-semibold transition-colors"
+            className="px-4 py-1.5 rounded-md bg-gray-900 hover:bg-gray-800 text-white text-xs font-medium transition-colors"
           >
             Close
           </button>

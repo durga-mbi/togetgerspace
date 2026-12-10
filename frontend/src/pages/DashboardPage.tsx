@@ -1,12 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Copy, Check, Link2, Heart, LogOut, RefreshCw } from 'lucide-react';
+import { Copy, Check, Link2, Heart, LogOut, RefreshCw, KeyRound } from 'lucide-react';
 import { Avatar, PresenceDot } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { useAuthStore } from '@/features/auth/authStore';
 import { authApi } from '@/features/auth/authApi';
 import { coupleApi } from '@/features/couple/coupleApi';
+import { initSocket } from '@/services/socket';
 import { copyToClipboard, formatLastSeen } from '@/utils/cn';
 import type { CoupleData, InviteData } from '@/types';
 
@@ -39,6 +40,21 @@ export const DashboardPage: React.FC = () => {
       }
     };
     loadCouple();
+
+    const socket = initSocket();
+    const handleCoupleConnected = async () => {
+      try {
+        const data = await coupleApi.getCouple();
+        setCoupleData(data);
+      } catch {
+        // Ignore if fetch fails; user can refresh
+      }
+    };
+    socket?.on('couple:connected', handleCoupleConnected);
+
+    return () => {
+      socket?.off('couple:connected', handleCoupleConnected);
+    };
   }, []);
 
   const handleLogout = async () => {
@@ -111,14 +127,10 @@ export const DashboardPage: React.FC = () => {
 
   return (
     <div className="db-root">
-      <div className="ambient-blob ambient-blob-pink" style={{ width: 'min(600px,80vw)', height: 'min(600px,80vw)', top: -200, right: -100, opacity: 0.6 }} />
-      <div className="ambient-blob ambient-blob-purple" style={{ width: 'min(500px,70vw)', height: 'min(500px,70vw)', bottom: -150, left: -100, opacity: 0.5 }} />
-
       {/* ─── Topbar ─── */}
       <header className="db-header">
-        <span className="db-logo">
-          <span className="gradient-text">Together</span>
-          <span style={{ color: 'var(--color-text-primary)' }}>Space</span>
+        <span className="db-logo" style={{ color: 'var(--color-text-primary)' }}>
+          TogetherSpace
         </span>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           {user && (
@@ -168,10 +180,8 @@ export const DashboardPage: React.FC = () => {
           align-items: center;
           justify-content: space-between;
           padding: 14px clamp(16px, 4vw, 32px);
-          border-bottom: 1px solid var(--color-border-subtle);
-          backdrop-filter: blur(16px);
-          -webkit-backdrop-filter: blur(16px);
-          background: rgba(13,13,13,0.65);
+          border-bottom: 1px solid var(--color-border);
+          background: #FFFFFF;
         }
         .db-logo {
           font-family: 'Outfit', sans-serif;
@@ -304,7 +314,7 @@ const UncoupledView: React.FC<UncoupledViewProps> = ({
     <div className="uncoupled-view">
       <div className="animate-fade-up" style={{ textAlign: 'center' }}>
         <p className="eyebrow-u">Welcome to TogetherSpace</p>
-        <h1 className="uncoupled-title">Connect with your <span className="gradient-text">partner</span></h1>
+        <h1 className="uncoupled-title">Connect with your partner</h1>
         <p className="uncoupled-sub">Invite your partner or enter their invite code to create your shared space.</p>
       </div>
 
@@ -312,7 +322,9 @@ const UncoupledView: React.FC<UncoupledViewProps> = ({
         {/* Panel 1 — Invite Partner */}
         <div className="card couple-panel animate-fade-up animate-fade-up-delay-1">
           <div style={{ marginBottom: 22 }}>
-            <div className="panel-icon panel-icon-pink">💌</div>
+            <div className="panel-icon">
+              <Link2 size={20} />
+            </div>
             <h3 className="panel-title">Invite your partner</h3>
             <p className="panel-desc">Generate a code and share it with your partner.</p>
           </div>
@@ -341,7 +353,9 @@ const UncoupledView: React.FC<UncoupledViewProps> = ({
         {/* Panel 2 — Enter Code */}
         <div className="card couple-panel animate-fade-up animate-fade-up-delay-2">
           <div style={{ marginBottom: 22 }}>
-            <div className="panel-icon panel-icon-purple">🔑</div>
+            <div className="panel-icon">
+              <KeyRound size={20} />
+            </div>
             <h3 className="panel-title">Enter invite code</h3>
             <p className="panel-desc">Have a code from your partner? Enter it here.</p>
           </div>
@@ -370,9 +384,7 @@ const UncoupledView: React.FC<UncoupledViewProps> = ({
         .couple-panels { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; width: 100%; max-width: 740px; }
         .couple-panel { padding: clamp(20px,4vw,32px); transition: box-shadow var(--duration-normal) var(--ease-out-quart), transform var(--duration-normal) var(--ease-out-quart); }
         .couple-panel:hover { transform: translateY(-2px); }
-        .panel-icon { width: 48px; height: 48px; border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; margin-bottom: 14px; font-size: 22px; }
-        .panel-icon-pink { background: var(--gradient-brand-soft); border: 1px solid rgba(255,107,157,0.2); }
-        .panel-icon-purple { background: rgba(199,125,255,0.1); border: 1px solid rgba(199,125,255,0.2); }
+        .panel-icon { width: 40px; height: 40px; border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; margin-bottom: 14px; background: var(--color-base-800); border: 1px solid var(--color-border); color: var(--color-text-primary); }
         .panel-title { font-family:'Outfit',sans-serif; font-size: 17px; font-weight: 700; color: var(--color-text-primary); margin-bottom: 6px; }
         .panel-desc { font-size: 13px; color: var(--color-text-secondary); line-height: 1.6; }
         .code-display { background: var(--color-base-800); border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: 14px; font-family: monospace; font-size: clamp(18px,5vw,26px); font-weight: 700; letter-spacing: .2em; color: var(--color-text-primary); text-align: center; word-break: break-all; }

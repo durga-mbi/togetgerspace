@@ -271,7 +271,7 @@ export const CameraRecorder: React.FC<CameraRecorderProps> = ({
 
   return (
     <div className={showPreview ? 'fixed bottom-3 right-3 z-40' : 'hidden'}>
-      <div className="relative w-44 h-32 rounded-xl overflow-hidden bg-black border border-white/15 shadow-2xl flex items-center justify-center">
+      <div className="relative w-44 h-32 rounded-lg overflow-hidden bg-gray-950 border border-gray-300 shadow-lg flex items-center justify-center">
         <video
           ref={localVideoRef}
           autoPlay
@@ -286,16 +286,16 @@ export const CameraRecorder: React.FC<CameraRecorderProps> = ({
           className={`w-full h-full object-contain ${remoteActive ? 'block' : 'hidden'}`}
         />
         {!remoteActive && (
-          <span className="text-[11px] text-slate-400">Waiting for partner...</span>
+          <span className="text-[11px] text-gray-300">Waiting for partner...</span>
         )}
-        <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-rose-600/90 text-[9px] font-semibold text-white">
+        <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-gray-900/80 text-[9px] font-semibold text-white">
           LIVE
         </span>
         {remoteActive && (
           <button
             type="button"
             onClick={handleRequestFlip}
-            className="absolute top-1.5 right-1.5 p-1 rounded-md bg-black/60 hover:bg-black/80 text-white border border-white/15 transition-colors"
+            className="absolute top-1.5 right-1.5 p-1 rounded bg-gray-900/80 hover:bg-gray-900 text-white border border-white/20 transition-colors"
             title="Flip partner camera (front / rear)"
           >
             <RefreshCw className="w-3 h-3" />
