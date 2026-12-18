@@ -114,7 +114,7 @@ export const RegisterPage: React.FC = () => {
 
   return (
     <AuthLayout>
-      <div className="animate-fade-up">
+      <div>
         {/* Header */}
         <div style={{ marginBottom: 24 }}>
           <h2 className="font-headline text-[24px] leading-[30px] font-medium text-[#1B1A17] mb-1">
@@ -149,7 +149,6 @@ export const RegisterPage: React.FC = () => {
             onBlur={handleBlur}
             error={errors.name}
             icon={<User size={16} />}
-            autoFocus
           />
 
           <Input

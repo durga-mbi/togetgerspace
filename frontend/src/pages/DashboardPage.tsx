@@ -130,11 +130,11 @@ export const DashboardPage: React.FC = () => {
     <div className="db-root">
       {/* ─── Topbar ─── */}
       <header className="db-header">
-        <span className="db-logo" style={{ color: 'var(--color-text-primary)', display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-          <Logo size={20} />
-          TogetherSpace
+        <span className="db-logo">
+          <Logo size={20} className="flex-shrink-0" />
+          <span className="truncate">TogetherSpace</span>
         </span>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <div className="db-actions">
           {user && (
             <div className="db-user">
               <Avatar name={user.name} src={user.avatar} size="sm" />
@@ -169,10 +169,13 @@ export const DashboardPage: React.FC = () => {
 
       <style>{`
         .db-root {
-          min-height: 100dvh;
+          height: 100%;
+          min-height: 100%;
+          width: 100%;
           background: var(--color-base-900);
           position: relative;
-          overflow: hidden;
+          overflow-y: auto;
+          overflow-x: hidden;
         }
         .db-header {
           position: sticky;
@@ -181,20 +184,34 @@ export const DashboardPage: React.FC = () => {
           display: flex;
           align-items: center;
           justify-content: space-between;
-          padding: 14px clamp(16px, 4vw, 32px);
-          border-bottom: 1px solid var(--color-border);
+          gap: 12px;
+          padding: max(12px, env(safe-area-inset-top)) clamp(14px, 4vw, 32px) 12px;
+          border-bottom: 1px solid #E8E4DD;
           background: #FFFFFF;
         }
         .db-logo {
-          font-family: 'Outfit', sans-serif;
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          min-width: 0;
+          flex-shrink: 1;
+          color: #1B1A17;
+          font-family: 'Fraunces', Georgia, serif;
           font-size: clamp(18px, 4vw, 22px);
-          font-weight: 800;
-          letter-spacing: -0.03em;
+          font-weight: 600;
+          letter-spacing: -0.02em;
+        }
+        .db-actions {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          flex-shrink: 0;
         }
         .db-user {
           display: flex;
           align-items: center;
           gap: 8px;
+          flex-shrink: 0;
         }
         .db-username {
           font-size: 14px;

@@ -70,7 +70,7 @@ export const LoginPage: React.FC = () => {
 
   return (
     <AuthLayout>
-      <div className="animate-fade-up">
+      <div>
         {/* Header */}
         <div style={{ marginBottom: 24 }}>
           <h2 className="font-headline text-[24px] leading-[30px] font-medium text-[#1B1A17] mb-1">
@@ -105,7 +105,6 @@ export const LoginPage: React.FC = () => {
             onBlur={handleBlur}
             error={errors.email}
             icon={<Mail size={16} />}
-            autoFocus
           />
 
           <Input

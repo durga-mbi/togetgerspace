@@ -8,6 +8,10 @@ const config: CapacitorConfig = {
     androidScheme: 'https',
   },
   plugins: {
+    SystemBars: {
+      style: 'LIGHT',
+      insetsHandling: 'native',
+    },
     SplashScreen: {
       launchShowDuration: 400,
       launchAutoHide: true,

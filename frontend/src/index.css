@@ -34,16 +34,6 @@
   --font-helper: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
-  --spacing-xs: 4px;
-  --spacing-sm: 8px;
-  --spacing-md: 12px;
-  --spacing-lg: 16px;
-  --spacing-screen-x: 20px;
-  --spacing-xl: 24px;
-  --spacing-2xl: 32px;
-  --spacing-3xl: 40px;
-  --spacing-control-h: 52px;
-
   --radius-sm: 8px;
   --radius-input: 12px;
   --radius-button: 14px;
@@ -99,26 +89,38 @@
 }
 
 html {
+  height: 100%;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
   font-size: 16px;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
-  overscroll-behavior-y: none;
+  overscroll-behavior: none;
 }
 
 body {
+  height: 100%;
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
   background-color: var(--color-base-900);
   color: var(--color-text-primary);
   font-family: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
   line-height: 1.5;
-  min-height: 100dvh;
-  overflow-x: hidden;
+  overflow: hidden;
 }
 
 #root {
-  min-height: 100dvh;
+  height: 100%;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
 }
@@ -137,20 +139,15 @@ h3, h4, h5, h6 {
   color: var(--color-text-primary);
 }
 
-/* ─── Scrollbar ──────────────────────────────────────── */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+/* ─── Scrollbar (hidden visuals, natural scrolling preserved) ─ */
+* {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-::-webkit-scrollbar-thumb {
-  background: #D8D2C9;
-  border-radius: 3px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #74706A;
+*::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 /* ─── Buttons ────────────────────────────────────────── */
