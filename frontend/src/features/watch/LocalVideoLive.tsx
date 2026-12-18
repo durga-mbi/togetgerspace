@@ -33,12 +33,12 @@ type VideoQuality = 'auto' | '1080p' | '720p' | '480p';
 
 const QUALITY_PRESETS: Record<
   VideoQuality,
-  { label: string; maxBitrate: number; scaleDownBy: number }
+  { label: string; maxBitrate: number; scaleDownBy: number; maxFramerate: number }
 > = {
-  auto: { label: 'Auto (Sharp)', maxBitrate: 4_000_000, scaleDownBy: 1 },
-  '1080p': { label: '1080p HD', maxBitrate: 5_000_000, scaleDownBy: 1 },
-  '720p': { label: '720p', maxBitrate: 2_500_000, scaleDownBy: 1.5 },
-  '480p': { label: '480p', maxBitrate: 1_000_000, scaleDownBy: 2 },
+  auto: { label: 'Auto (Smooth)', maxBitrate: 2_500_000, scaleDownBy: 1, maxFramerate: 30 },
+  '1080p': { label: '1080p HD', maxBitrate: 4_500_000, scaleDownBy: 1, maxFramerate: 30 },
+  '720p': { label: '720p', maxBitrate: 2_000_000, scaleDownBy: 1.5, maxFramerate: 30 },
+  '480p': { label: '480p', maxBitrate: 900_000, scaleDownBy: 2, maxFramerate: 30 },
 };
 
 const formatFileSize = (bytes: number): string => {
@@ -259,7 +259,9 @@ export const LocalVideoLive: React.FC<LocalVideoLiveProps> = ({ roomId, partnerN
       }
       params.encodings[0].maxBitrate = preset.maxBitrate;
       params.encodings[0].scaleResolutionDownBy = preset.scaleDownBy;
-      (params as any).degradationPreference = 'maintain-resolution';
+      params.encodings[0].maxFramerate = preset.maxFramerate;
+      (params as any).degradationPreference =
+        quality === 'auto' ? 'balanced' : 'maintain-framerate';
       await videoSender.setParameters(params);
     },
     [],
@@ -351,10 +353,15 @@ export const LocalVideoLive: React.FC<LocalVideoLiveProps> = ({ roomId, partnerN
         return;
       }
 
-      const rawStream: MediaStream = captureFn.call(videoEl);
+      const rawStream: MediaStream = captureFn.call(videoEl, 30);
       const outStream = new MediaStream();
 
-      rawStream.getVideoTracks().forEach((vt) => outStream.addTrack(vt));
+      rawStream.getVideoTracks().forEach((vt) => {
+        if ('contentHint' in vt) {
+          (vt as any).contentHint = 'motion';
+        }
+        outStream.addTrack(vt);
+      });
 
       // Route audio through Web Audio with explicit 2-channel speakers downmix so 5.1 center-channel dialogue is preserved
       const AudioCtx =
