@@ -8,7 +8,6 @@ import {
   VolumeX,
   Maximize2,
   AlertCircle,
-  Wifi,
   Users,
   RotateCcw,
   RotateCw,
@@ -33,12 +32,12 @@ type VideoQuality = 'auto' | '1080p' | '720p' | '480p';
 
 const QUALITY_PRESETS: Record<
   VideoQuality,
-  { label: string; maxBitrate: number; scaleDownBy: number; maxFramerate: number }
+  { label: string; maxBitrate: number; maxHeight: number; maxFramerate: number }
 > = {
-  auto: { label: 'Auto (Smooth)', maxBitrate: 2_500_000, scaleDownBy: 1, maxFramerate: 30 },
-  '1080p': { label: '1080p HD', maxBitrate: 4_500_000, scaleDownBy: 1, maxFramerate: 30 },
-  '720p': { label: '720p', maxBitrate: 2_000_000, scaleDownBy: 1.5, maxFramerate: 30 },
-  '480p': { label: '480p', maxBitrate: 900_000, scaleDownBy: 2, maxFramerate: 30 },
+  auto: { label: 'Auto (Smooth)', maxBitrate: 1_800_000, maxHeight: 720, maxFramerate: 30 },
+  '1080p': { label: '1080p HD', maxBitrate: 4_000_000, maxHeight: 1080, maxFramerate: 30 },
+  '720p': { label: '720p', maxBitrate: 1_800_000, maxHeight: 720, maxFramerate: 30 },
+  '480p': { label: '480p', maxBitrate: 850_000, maxHeight: 480, maxFramerate: 24 },
 };
 
 const formatFileSize = (bytes: number): string => {
@@ -253,16 +252,30 @@ export const LocalVideoLive: React.FC<LocalVideoLiveProps> = ({ roomId, partnerN
       if (!videoSender) return;
 
       const preset = QUALITY_PRESETS[quality];
+      const srcHeight = localVideoRef.current?.videoHeight || 0;
+      const scaleDownBy =
+        srcHeight > preset.maxHeight
+          ? Math.max(1, Number((srcHeight / preset.maxHeight).toFixed(2)))
+          : 1;
+
       const params = videoSender.getParameters();
       if (!params.encodings || params.encodings.length === 0) {
         params.encodings = [{}];
       }
       params.encodings[0].maxBitrate = preset.maxBitrate;
-      params.encodings[0].scaleResolutionDownBy = preset.scaleDownBy;
+      params.encodings[0].scaleResolutionDownBy = scaleDownBy;
       params.encodings[0].maxFramerate = preset.maxFramerate;
-      (params as any).degradationPreference =
-        quality === 'auto' ? 'balanced' : 'maintain-framerate';
-      await videoSender.setParameters(params);
+      (params as any).degradationPreference = 'maintain-framerate';
+      await videoSender.setParameters(params).catch(() => {
+        // Fallback if browser rejects extended parameters (e.g. maxFramerate)
+        const basicParams = videoSender.getParameters();
+        if (!basicParams.encodings || basicParams.encodings.length === 0) {
+          basicParams.encodings = [{}];
+        }
+        basicParams.encodings[0].maxBitrate = preset.maxBitrate;
+        basicParams.encodings[0].scaleResolutionDownBy = scaleDownBy;
+        return videoSender.setParameters(basicParams);
+      });
     },
     [],
   );
@@ -279,7 +292,7 @@ export const LocalVideoLive: React.FC<LocalVideoLiveProps> = ({ roomId, partnerN
       stream.getTracks().forEach((track) => {
         pc.addTrack(track, stream);
       });
-      await applyVideoQuality(pc, videoQuality);
+      await applyVideoQuality(pc, videoQuality).catch(() => {});
 
       pc.onicecandidate = (event) => {
         if (event.candidate) {
@@ -353,7 +366,7 @@ export const LocalVideoLive: React.FC<LocalVideoLiveProps> = ({ roomId, partnerN
         return;
       }
 
-      const rawStream: MediaStream = captureFn.call(videoEl, 30);
+      const rawStream: MediaStream = captureFn.call(videoEl);
       const outStream = new MediaStream();
 
       rawStream.getVideoTracks().forEach((vt) => {
@@ -460,6 +473,12 @@ export const LocalVideoLive: React.FC<LocalVideoLiveProps> = ({ roomId, partnerN
         peerRef.current = pc;
 
         pc.ontrack = (event) => {
+          if (event.receiver) {
+            try {
+              (event.receiver as any).playoutDelayHint = 0.05;
+              (event.receiver as any).jitterBufferTarget = 50;
+            } catch {}
+          }
           if (event.streams[0]) {
             remoteStreamRef.current = event.streams[0];
           } else {
@@ -697,7 +716,7 @@ export const LocalVideoLive: React.FC<LocalVideoLiveProps> = ({ roomId, partnerN
   };
 
   return (
-    <div className="flex flex-col space-y-4">
+    <div className="flex flex-col space-y-4 w-full min-w-0">
       {error && (
         <div
           role="alert"
@@ -722,7 +741,7 @@ export const LocalVideoLive: React.FC<LocalVideoLiveProps> = ({ roomId, partnerN
             if (file) startHostingWithFile(file);
           }}
           onClick={() => fileInputRef.current?.click()}
-          className={`cursor-pointer rounded-lg border border-dashed p-8 sm:p-10 flex flex-col items-center justify-center text-center transition-colors ${
+          className={`w-full cursor-pointer rounded-[16px] border border-dashed p-5 sm:p-10 flex flex-col items-center justify-center text-center transition-colors ${
             isDragging
               ? 'border-blue-500 bg-blue-50'
               : 'border-gray-300 bg-gray-50 hover:border-gray-400 hover:bg-gray-100/70'
@@ -741,14 +760,11 @@ export const LocalVideoLive: React.FC<LocalVideoLiveProps> = ({ roomId, partnerN
           <div className="w-11 h-11 rounded-lg bg-white border border-gray-200 flex items-center justify-center mb-3 shadow-xs">
             <Upload className="w-5 h-5 text-gray-700" />
           </div>
-          <h4 className="text-sm font-semibold text-gray-900 mb-1">
+          <h4 className="text-sm font-semibold text-[#1B1A17] mb-1.5">
             Stream a Local Video File
           </h4>
-          <p className="text-xs text-gray-600 max-w-md mb-4">
-            Select or drag and drop a video file from your device (MP4, WebM, MOV, MKV) to stream
-            directly to {partnerName} in real time.
-          </p>
-          <span className="px-4 py-2 rounded-md bg-gray-900 hover:bg-gray-800 text-white text-xs font-medium transition-colors">
+          
+          <span className="px-4 py-2 rounded-[14px] bg-[#1B1A17] hover:bg-[#32302D] text-white text-xs font-semibold transition-colors">
             Choose Video File
           </span>
         </div>
@@ -772,51 +788,34 @@ export const LocalVideoLive: React.FC<LocalVideoLiveProps> = ({ roomId, partnerN
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2.5 bg-gray-50 p-3 rounded-lg border border-gray-200">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-md bg-white border border-gray-200 flex items-center justify-center flex-shrink-0">
-                <Film className="w-4 h-4 text-gray-700" />
+          <div className="bg-white p-4 rounded-[16px] border border-[#E8E4DD] space-y-3">
+            <div className="flex items-center justify-between gap-2.5">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-10 h-10 rounded-[12px] bg-[#F5F0EB] border border-[#E8E4DD] flex items-center justify-center flex-shrink-0">
+                  <Film className="w-4 h-4 text-[#1B1A17]" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-[14px] font-semibold text-[#1B1A17] truncate">
+                    {selectedFile?.name}
+                  </p>
+                  <p className="text-[12px] text-[#74706A]">
+                    {selectedFile ? formatFileSize(selectedFile.size) : ''}
+                  </p>
+                </div>
               </div>
-              <div className="min-w-0">
-                <p className="text-xs font-medium text-gray-900 truncate">
-                  {selectedFile?.name}
-                </p>
-                <p className="text-[11px] text-gray-500 flex items-center gap-1.5">
-                  <span>{selectedFile ? formatFileSize(selectedFile.size) : ''}</span>
-                  <span>•</span>
-                  <span className="flex items-center gap-1">
-                    <Wifi className="w-3 h-3 text-emerald-600" />
-                    {connectionState === 'connected'
-                      ? `Streaming to ${partnerName}`
-                      : `Waiting for ${partnerName} (${connectionState})`}
-                  </span>
-                </p>
-              </div>
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#F5F0EB] text-[11px] font-medium text-[#1B1A17] flex-shrink-0">
+                <span className="w-2 h-2 rounded-full bg-[#C8553D]" />
+                {connectionState === 'connected'
+                  ? `Streaming to ${partnerName}`
+                  : `Waiting (${connectionState})`}
+              </span>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() => handleSkip(-10)}
-                className="px-2.5 py-1.5 rounded-md bg-white hover:bg-gray-100 text-gray-700 border border-gray-300 text-xs font-medium flex items-center gap-1 transition-colors"
-                title="Rewind 10 seconds"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span>10s</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => handleSkip(10)}
-                className="px-2.5 py-1.5 rounded-md bg-white hover:bg-gray-100 text-gray-700 border border-gray-300 text-xs font-medium flex items-center gap-1 transition-colors"
-                title="Forward 10 seconds"
-              >
-                <span>10s</span>
-                <RotateCw className="w-3.5 h-3.5" />
-              </button>
+            <div className="border-t border-[#E8E4DD] pt-3 grid grid-cols-2 gap-2.5">
               <select
                 value={videoQuality}
                 onChange={(e) => handleQualityChange(e.target.value as VideoQuality)}
-                className="px-2 py-1.5 rounded-md bg-white text-gray-700 border border-gray-300 text-xs font-medium focus:outline-none"
+                className="w-full h-11 px-3 rounded-[12px] bg-white text-[#1B1A17] border border-[#E8E4DD] text-[13px] font-medium focus:outline-none focus:border-[#1B1A17]"
                 title="Stream quality / bitrate"
               >
                 {(Object.keys(QUALITY_PRESETS) as VideoQuality[]).map((q) => (
@@ -828,7 +827,7 @@ export const LocalVideoLive: React.FC<LocalVideoLiveProps> = ({ roomId, partnerN
               <select
                 value={playbackRate}
                 onChange={(e) => handlePlaybackRate(parseFloat(e.target.value))}
-                className="px-2 py-1.5 rounded-md bg-white text-gray-700 border border-gray-300 text-xs font-medium focus:outline-none"
+                className="w-full h-11 px-3 rounded-[12px] bg-white text-[#1B1A17] border border-[#E8E4DD] text-[13px] font-medium focus:outline-none focus:border-[#1B1A17]"
                 title="Playback speed"
               >
                 {[0.5, 1, 1.25, 1.5, 2].map((r) => (
@@ -837,18 +836,13 @@ export const LocalVideoLive: React.FC<LocalVideoLiveProps> = ({ roomId, partnerN
                   </option>
                 ))}
               </select>
-              <button
-                type="button"
-                onClick={handlePictureInPicture}
-                className="p-1.5 rounded-md bg-white hover:bg-gray-100 text-gray-700 border border-gray-300 transition-colors"
-                title="Picture-in-Picture"
-              >
-                <PictureInPicture2 className="w-4 h-4" />
-              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5">
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="px-2.5 py-1.5 rounded-md bg-white hover:bg-gray-100 text-gray-700 border border-gray-300 text-xs font-medium flex items-center gap-1.5 transition-colors"
+                className="w-full h-11 rounded-[14px] bg-white hover:bg-[#F5F0EB] text-[#1B1A17] border border-[#E8E4DD] text-[13px] font-semibold flex items-center justify-center gap-1.5 transition-colors"
                 title="Change video file"
               >
                 <FolderOpen className="w-3.5 h-3.5" />
@@ -866,10 +860,39 @@ export const LocalVideoLive: React.FC<LocalVideoLiveProps> = ({ roomId, partnerN
               />
               <button
                 onClick={stopHosting}
-                className="px-3 py-1.5 rounded-md bg-gray-900 hover:bg-gray-800 text-white text-xs font-medium flex items-center gap-1.5 transition-colors"
+                className="w-full h-11 rounded-[14px] bg-white hover:bg-[#FFEDE9] text-[#C8553D] border border-[#C8553D] text-[13px] font-semibold flex items-center justify-center gap-1.5 transition-colors"
               >
-                <Square className="w-3 h-3 fill-white" />
+                <Square className="w-3 h-3 fill-[#C8553D]" />
                 <span>Stop Live</span>
+              </button>
+            </div>
+
+            <div className="flex items-center justify-between pt-1">
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleSkip(-10)}
+                  className="px-2.5 py-1.5 rounded-[10px] bg-[#F5F0EB] hover:bg-[#F1ECE4] text-[#1B1A17] text-xs font-medium flex items-center gap-1 transition-colors"
+                >
+                  <RotateCcw className="w-3 h-3" />
+                  <span>-10s</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleSkip(10)}
+                  className="px-2.5 py-1.5 rounded-[10px] bg-[#F5F0EB] hover:bg-[#F1ECE4] text-[#1B1A17] text-xs font-medium flex items-center gap-1 transition-colors"
+                >
+                  <span>+10s</span>
+                  <RotateCw className="w-3 h-3" />
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={handlePictureInPicture}
+                className="p-2 rounded-[10px] bg-[#F5F0EB] hover:bg-[#F1ECE4] text-[#1B1A17] transition-colors"
+                title="Picture-in-Picture"
+              >
+                <PictureInPicture2 className="w-4 h-4" />
               </button>
             </div>
           </div>

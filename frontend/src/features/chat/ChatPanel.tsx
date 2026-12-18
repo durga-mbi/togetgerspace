@@ -235,7 +235,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({ roomId, partnerName }) => 
       {/* ─── Love Notes Drawer ──────────────────────────────────────── */}
       {showLoveNotes && (
         <div className="absolute top-14 inset-x-4 z-30 p-4 rounded-2xl bg-[#1A1026] border border-gray-300 shadow-2xl backdrop-blur-2xl animate-in slide-in-from-top-2 duration-200">
-          <div className="flex items-center justify-between mb-3 pb-2 border-b border-white/5">
+          <div className="flex items-center justify-between mb-3 pb-2 border-b border-[#E8E4DD]">
             <div className="flex items-center gap-2">
               <BookHeart className="w-4 h-4 text-gray-700" />
               <h4 className="text-xs font-bold text-white uppercase tracking-wider">
@@ -318,7 +318,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({ roomId, partnerName }) => 
                       className={`px-4 py-2.5 rounded-2xl shadow-sm text-xs sm:text-sm leading-relaxed ${
                         isMe
                           ? 'bg-gradient-to-r bg-gray-900 bg-gray-900 text-white rounded-br-xs'
-                          : 'bg-[#1E1428] text-slate-100 border border-white/5 rounded-bl-xs'
+                          : 'bg-[#1E1428] text-slate-100 border border-[#E8E4DD] rounded-bl-xs'
                       }`}
                     >
                       <p className="break-words select-text">{msg.content}</p>
@@ -376,7 +376,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({ roomId, partnerName }) => 
                           className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] border transition-all ${
                             userReacted
                               ? 'bg-gray-900 border-gray-300 text-gray-700'
-                              : 'bg-white/5 border-white/5 text-slate-300 hover:bg-white/10'
+                              : 'bg-white/5 border-[#E8E4DD] text-slate-300 hover:bg-[#F1ECE4]'
                           }`}
                         >
                           <span>{emoji}</span>
@@ -411,7 +411,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({ roomId, partnerName }) => 
 
       {/* ─── Emoji Quick Bar ────────────────────────────────────────── */}
       {showEmojiPicker && (
-        <div className="px-4 py-2 bg-[#170E20] border-t border-white/5 flex items-center gap-2 overflow-x-auto flex-shrink-0">
+        <div className="px-4 py-2 bg-[#FBFAF8] border-t border-[#E8E4DD] flex items-center gap-2 overflow-x-auto flex-shrink-0">
           {QUICK_EMOJIS.map((emoji) => (
             <button
               key={emoji}
@@ -427,7 +427,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({ roomId, partnerName }) => 
       {/* ─── Input Bar ──────────────────────────────────────────────── */}
       <form
         onSubmit={handleSendMessage}
-        className="p-3 lg:p-4 bg-white border-t border-gray-200 flex items-center gap-2 flex-shrink-0"
+        className="p-3 lg:p-4 bg-white border-t border-[#E8E4DD] flex items-center gap-2 flex-shrink-0"
         style={{ paddingBottom: 'max(12px, env(safe-area-inset-bottom))' }}
       >
         <button
@@ -435,8 +435,8 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({ roomId, partnerName }) => 
           onClick={() => setShowEmojiPicker(!showEmojiPicker)}
           className={`p-2.5 rounded-xl border transition-all ${
             showEmojiPicker
-              ? 'bg-gray-900 text-gray-700 border-gray-300'
-              : 'bg-white/5 text-slate-400 hover:text-white border-white/5 hover:bg-white/10'
+              ? 'bg-[#1B1A17] text-white border-[#1B1A17]'
+              : 'bg-[#F5F0EB] text-[#74706A] hover:text-[#1B1A17] border-[#E8E4DD] hover:bg-[#F1ECE4]'
           }`}
           title="Toggle emojis"
         >
@@ -448,7 +448,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({ roomId, partnerName }) => 
           value={input}
           onChange={handleInputChange}
           placeholder={`Write something sweet to ${partnerName}...`}
-          className="flex-1 bg-white border border-gray-300 focus:border-blue-600 rounded-md px-3.5 py-2.5 text-xs sm:text-sm text-gray-900 placeholder-gray-400 focus:outline-none transition-colors"
+          className="flex-1 bg-white border border-[#E8E4DD] focus:border-[#1B1A17] rounded-[12px] px-3.5 py-2.5 text-xs sm:text-sm text-[#1B1A17] placeholder-[#74706A] focus:outline-none transition-colors"
         />
 
         <button

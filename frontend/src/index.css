@@ -1,60 +1,99 @@
 @import "tailwindcss";
 
 /* ═══════════════════════════════════════════════════════
-   TOGETHERSPACE — CLASSIC ENTERPRISE DESIGN SYSTEM
-   White-based, clean typography, subtle grey borders
+   TOGETHERSPACE — DESIGN SYSTEM (Stitch)
+   Canvas: #FBFAF8 | Surface: #FFFFFF | Ink: #1B1A17 | Accent: #C8553D
+   Fonts: Fraunces (headings), DM Sans (UI/body), JetBrains Mono (codes)
    ═══════════════════════════════════════════════════════ */
 
-:root {
-  /* Surfaces */
-  --color-base-900: #FFFFFF;
-  --color-base-800: #F9FAFB;
-  --color-base-700: #F3F4F6;
-  --color-base-600: #E5E7EB;
-  --color-base-500: #D1D5DB;
+@theme {
+  --color-canvas: #FBFAF8;
+  --color-surface: #FFFFFF;
+  --color-surface-sand: #F1ECE4;
+  --color-surface-warm: #F5F0EB;
+  --color-primary: #1B1A17;
+  --color-primary-pressed: #32302D;
+  --color-on-primary: #FFFFFF;
+  --color-on-surface: #1B1A17;
+  --color-text-secondary: #74706A;
+  --color-border: #E8E4DD;
+  --color-accent: #C8553D;
+  --color-accent-soft: #FFEDE9;
+  --color-on-accent: #0B0B0B;
+  --color-success: #2E7D4F;
+  --color-success-soft: #EAF4EE;
+  --color-error: #C0392B;
+  --color-error-soft: #FDF1F0;
+  --color-warning: #A26B1C;
+  --color-warning-soft: #FBF5EA;
 
-  /* Brand / Accent */
-  --color-brand: #111827;
-  --color-brand-hover: #1F2937;
-  --color-accent: #2563EB;
-  --color-accent-hover: #1D4ED8;
-  --color-accent-soft: #EFF6FF;
+  --font-headline: "Fraunces", Georgia, serif;
+  --font-body: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-title: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-label: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-helper: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
-  /* Text */
-  --color-text-primary: #111827;
-  --color-text-secondary: #4B5563;
-  --color-text-muted: #6B7280;
+  --spacing-xs: 4px;
+  --spacing-sm: 8px;
+  --spacing-md: 12px;
+  --spacing-lg: 16px;
+  --spacing-screen-x: 20px;
+  --spacing-xl: 24px;
+  --spacing-2xl: 32px;
+  --spacing-3xl: 40px;
+  --spacing-control-h: 52px;
 
-  /* Borders */
-  --color-border: #E5E7EB;
-  --color-border-strong: #D1D5DB;
-  --color-border-subtle: #F3F4F6;
-
-  /* Status */
-  --color-online: #16A34A;
-  --color-away: #D97706;
-  --color-offline: #9CA3AF;
-
-  /* Semantic */
-  --color-success: #16A34A;
-  --color-danger: #DC2626;
-  --color-danger-bg: #FEF2F2;
-  --color-danger-border: #FECACA;
-
-  /* Shadows */
-  --shadow-card: 0 1px 2px rgba(17, 24, 39, 0.04);
-  --shadow-card-hover: 0 2px 6px rgba(17, 24, 39, 0.06);
-  --shadow-modal: 0 10px 25px rgba(17, 24, 39, 0.1);
-
-  /* Radius */
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
-  --radius-xl: 10px;
+  --radius-sm: 8px;
+  --radius-input: 12px;
+  --radius-button: 14px;
+  --radius-card: 16px;
+  --radius-bubble: 18px;
+  --radius-sheet: 24px;
   --radius-full: 9999px;
 
-  /* Motion */
-  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --transition-duration-press: 120ms;
+  --transition-duration-sheet-enter: 240ms;
+  --transition-duration-tab-switch: 180ms;
+  --transition-timing-function-press: cubic-bezier(0.2, 0, 0, 1);
+}
+
+:root {
+  --color-base-900: #FBFAF8;
+  --color-base-800: #F5F0EB;
+  --color-base-700: #F1ECE4;
+  --color-base-600: #E8E4DD;
+  --color-base-500: #D8D2C9;
+
+  --color-brand: #1B1A17;
+  --color-brand-hover: #32302D;
+  --color-accent: #C8553D;
+  --color-accent-soft: #FFEDE9;
+
+  --color-text-primary: #1B1A17;
+  --color-text-secondary: #74706A;
+  --color-text-muted: #74706A;
+
+  --color-border: #E8E4DD;
+  --color-border-strong: #E8E4DD;
+  --color-border-subtle: #F1ECE4;
+
+  --color-online: #2E7D4F;
+  --color-away: #A26B1C;
+  --color-offline: #74706A;
+
+  --color-success: #2E7D4F;
+  --color-danger: #C0392B;
+  --color-danger-bg: #FDF1F0;
+  --color-danger-border: #F5C6C2;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-full: 9999px;
+
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
   --duration-fast: 120ms;
   --duration-normal: 180ms;
 }
@@ -69,7 +108,7 @@ html {
 body {
   background-color: var(--color-base-900);
   color: var(--color-text-primary);
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
   line-height: 1.5;
   min-height: 100dvh;
   overflow-x: hidden;
@@ -81,10 +120,17 @@ body {
   flex-direction: column;
 }
 
-h1, h2, h3, h4, h5, h6 {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  line-height: 1.25;
-  letter-spacing: -0.015em;
+h1, h2 {
+  font-family: "Fraunces", Georgia, serif;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--color-text-primary);
+}
+
+h3, h4, h5, h6 {
+  font-family: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
   color: var(--color-text-primary);
 }
 
@@ -97,11 +143,11 @@ h1, h2, h3, h4, h5, h6 {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #D1D5DB;
+  background: #D8D2C9;
   border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #9CA3AF;
+  background: #74706A;
 }
 
 /* ─── Buttons ────────────────────────────────────────── */
@@ -110,82 +156,95 @@ h1, h2, h3, h4, h5, h6 {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  font-family: inherit;
-  font-size: 14px;
-  font-weight: 500;
+  font-family: "DM Sans", sans-serif;
+  font-size: 15px;
+  font-weight: 600;
   line-height: 1;
-  padding: 10px 16px;
-  border-radius: var(--radius-md);
+  height: 52px;
+  padding: 0 24px;
+  border-radius: 14px;
   border: 1px solid transparent;
   cursor: pointer;
-  transition: background-color var(--duration-fast) ease, border-color var(--duration-fast) ease, color var(--duration-fast) ease;
+  transition: background-color 120ms cubic-bezier(0.2, 0, 0, 1),
+    border-color 120ms cubic-bezier(0.2, 0, 0, 1),
+    transform 120ms cubic-bezier(0.2, 0, 0, 1);
   white-space: nowrap;
 }
 
+.btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
 .btn:disabled {
-  opacity: 0.5;
+  opacity: 0.4;
   cursor: not-allowed;
 }
 
 .btn-primary {
-  background-color: var(--color-brand);
+  background-color: #1B1A17;
   color: #FFFFFF;
 }
 .btn-primary:hover:not(:disabled) {
-  background-color: var(--color-brand-hover);
+  background-color: #32302D;
 }
 
 .btn-secondary {
   background-color: #FFFFFF;
-  color: var(--color-text-primary);
-  border-color: var(--color-border-strong);
+  color: #1B1A17;
+  border-color: #E8E4DD;
 }
 .btn-secondary:hover:not(:disabled) {
-  background-color: var(--color-base-800);
+  background-color: #F5F0EB;
 }
 
 .btn-ghost {
   background-color: transparent;
-  color: var(--color-text-secondary);
+  color: #74706A;
 }
 .btn-ghost:hover:not(:disabled) {
-  background-color: var(--color-base-700);
-  color: var(--color-text-primary);
+  background-color: #F5F0EB;
+  color: #1B1A17;
 }
 
 .btn-danger {
-  background-color: var(--color-danger);
+  background-color: #C0392B;
   color: #FFFFFF;
 }
 .btn-danger:hover:not(:disabled) {
-  background-color: #B91C1C;
+  background-color: #A93226;
 }
 
 .btn-sm {
+  height: 38px;
   font-size: 13px;
-  padding: 7px 12px;
+  padding: 0 14px;
+  border-radius: 10px;
 }
 
 .btn-lg {
-  font-size: 14px;
-  padding: 11px 18px;
+  height: 52px;
+  font-size: 15px;
+  padding: 0 24px;
 }
 
 .btn-icon {
-  padding: 8px;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 12px;
 }
 
 /* ─── Inputs ─────────────────────────────────────────── */
 .input-group {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
 }
 
 .input-label {
   font-size: 13px;
   font-weight: 500;
-  color: var(--color-text-primary);
+  color: #1B1A17;
 }
 
 .input-wrapper {
@@ -196,46 +255,47 @@ h1, h2, h3, h4, h5, h6 {
 
 .input {
   width: 100%;
+  height: 52px;
   background-color: #FFFFFF;
-  color: var(--color-text-primary);
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-md);
-  padding: 9px 12px;
-  font-size: 14px;
-  line-height: 1.4;
-  transition: border-color var(--duration-fast) ease, box-shadow var(--duration-fast) ease;
+  color: #1B1A17;
+  border: 1px solid #E8E4DD;
+  border-radius: 12px;
+  padding: 0 16px;
+  font-size: 15px;
+  line-height: 22px;
+  transition: border-color 120ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .input-with-icon {
-  padding-left: 38px;
+  padding-left: 44px;
 }
 
 .input-with-suffix {
-  padding-right: 38px;
+  padding-right: 44px;
 }
 
 .input::placeholder {
-  color: #9CA3AF;
+  color: #74706A;
 }
 
 .input:focus {
   outline: none;
-  border-color: var(--color-accent);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+  border-color: #1B1A17;
+  box-shadow: 0 0 0 1px #1B1A17;
 }
 
 .input-error {
-  border-color: var(--color-danger);
+  border-color: #C0392B;
 }
 .input-error:focus {
-  border-color: var(--color-danger);
-  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.1);
+  border-color: #C0392B;
+  box-shadow: 0 0 0 1px #C0392B;
 }
 
 .input-icon {
   position: absolute;
-  left: 12px;
-  color: var(--color-text-muted);
+  left: 16px;
+  color: #74706A;
   display: flex;
   align-items: center;
   pointer-events: none;
@@ -243,39 +303,38 @@ h1, h2, h3, h4, h5, h6 {
 
 .input-suffix {
   position: absolute;
-  right: 10px;
+  right: 12px;
   background: transparent;
   border: none;
-  color: var(--color-text-muted);
+  color: #74706A;
   cursor: pointer;
   padding: 4px;
   display: flex;
   align-items: center;
 }
 .input-suffix:hover {
-  color: var(--color-text-primary);
+  color: #1B1A17;
 }
 
 .input-error-msg {
   font-size: 12px;
-  color: var(--color-danger);
+  color: #C0392B;
 }
 
 /* ─── Cards & Surfaces ───────────────────────────────── */
 .card,
 .glass {
   background-color: #FFFFFF;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card);
+  border: 1px solid #E8E4DD;
+  border-radius: 16px;
 }
 
 /* ─── Spinner ────────────────────────────────────────── */
 .spinner {
   width: 16px;
   height: 16px;
-  border: 2px solid #E5E7EB;
-  border-top-color: #111827;
+  border: 2px solid #E8E4DD;
+  border-top-color: #1B1A17;
   border-radius: 50%;
   animation: spin 0.7s linear infinite;
 }

@@ -38,7 +38,7 @@ export const TermsModal: React.FC<TermsModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg rounded-lg bg-white border border-gray-200 shadow-lg overflow-hidden"
+        className="w-[min(92vw,512px)] rounded-[16px] bg-white border border-[#E8E4DD] shadow-lg overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-gray-200">

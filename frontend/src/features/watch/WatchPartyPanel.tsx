@@ -9,12 +9,10 @@ import {
   Users,
   AlertCircle,
   X,
-  Volume2,
   Film,
   Music,
   Coffee,
   Flame,
-  Globe2,
   Clock,
   Radio,
 } from 'lucide-react';
@@ -51,13 +49,6 @@ const PRESET_VIDEOS: PresetVideo[] = [
     icon: Coffee,
   },
   {
-    id: '5qap5aO4i9A',
-    title: 'Chill Coffee Shop & Gentle Rain 🌧️',
-    category: 'cozy',
-    tag: 'Rain & Cafe',
-    icon: Volume2,
-  },
-  {
     id: 'L_LUpnjgPso',
     title: 'Cozy Fireplace with Warm Crackling Sounds 🔥',
     category: 'cozy',
@@ -70,13 +61,6 @@ const PRESET_VIDEOS: PresetVideo[] = [
     category: 'nature',
     tag: 'Scenic 4K',
     icon: Film,
-  },
-  {
-    id: '21X5lGlDOfg',
-    title: 'NASA Live: Earth From Space ISS Stream 🌍',
-    category: 'space',
-    tag: 'Live Space',
-    icon: Globe2,
   },
   {
     id: 'Dx5qFachd3A',
@@ -192,7 +176,7 @@ export const WatchPartyPanel: React.FC<WatchPartyPanelProps> = ({ roomId, partne
 
   const playerRef = useRef<any>(null);
   const isInternalUpdateRef = useRef<boolean>(false);
-  const iframeRef = useRef<HTMLIFrameElement | null>(null);
+  const playerContainerRef = useRef<HTMLDivElement | null>(null);
 
   // Helper to persist state to localStorage
   const saveStateLocally = useCallback(
@@ -207,7 +191,7 @@ export const WatchPartyPanel: React.FC<WatchPartyPanelProps> = ({ roomId, partne
     [storageKey],
   );
 
-  // Helper to send postMessage or YT API commands to YouTube iframe
+  // Helper to send YT API commands to YouTube player
   const sendIframeCommand = useCallback((func: string, args: any[] = []) => {
     if (playerRef.current && typeof playerRef.current[func] === 'function') {
       try {
@@ -215,9 +199,10 @@ export const WatchPartyPanel: React.FC<WatchPartyPanelProps> = ({ roomId, partne
         return;
       } catch {}
     }
-    if (iframeRef.current?.contentWindow) {
+    const iframe = playerContainerRef.current?.querySelector('iframe');
+    if (iframe?.contentWindow) {
       try {
-        iframeRef.current.contentWindow.postMessage(
+        iframe.contentWindow.postMessage(
           JSON.stringify({ event: 'command', func, args }),
           '*',
         );
@@ -225,53 +210,98 @@ export const WatchPartyPanel: React.FC<WatchPartyPanelProps> = ({ roomId, partne
     }
   }, []);
 
-  // ─── Initialize YouTube Iframe Player API safely ────────────────────
-  const initYoutubePlayer = useCallback((_videoId?: string, startPosition: number = 0, autoPlay: boolean = true) => {
-    if (!window.YT || !window.YT.Player || !iframeRef.current) return;
+  // ─── Initialize YouTube Iframe Player API safely (isolated from React DOM) ────
+  const initYoutubePlayer = useCallback(
+    (videoId?: string, startPosition: number = 0, autoPlay: boolean = true) => {
+      const container = playerContainerRef.current;
+      if (!window.YT || !window.YT.Player || !container) return;
 
-    try {
+      const targetVideoId = videoId || currentVideoId;
+      try {
+        if (playerRef.current && typeof playerRef.current.destroy === 'function') {
+          try {
+            playerRef.current.destroy();
+          } catch {}
+          playerRef.current = null;
+        }
+
+        container.innerHTML = '';
+        const mountEl = document.createElement('div');
+        mountEl.className = 'w-full h-full';
+        container.appendChild(mountEl);
+
+        playerRef.current = new window.YT.Player(mountEl, {
+          width: '100%',
+          height: '100%',
+          videoId: targetVideoId,
+          playerVars: {
+            autoplay: autoPlay ? 1 : 0,
+            playsinline: 1,
+            rel: 0,
+            modestbranding: 1,
+            enablejsapi: 1,
+          },
+          events: {
+            onReady: (event: any) => {
+              if (startPosition > 0) {
+                try {
+                  event.target.seekTo(startPosition, true);
+                } catch {}
+              }
+              if (autoPlay) {
+                try {
+                  event.target.playVideo();
+                } catch {}
+              } else {
+                try {
+                  event.target.pauseVideo();
+                } catch {}
+              }
+            },
+            onStateChange: (event: any) => {
+              if (isInternalUpdateRef.current) return;
+              if (event.data === window.YT.PlayerState.PLAYING) {
+                setIsPlaying(true);
+                const time = playerRef.current?.getCurrentTime?.() || 0;
+                setCurrentPlaybackTime(time);
+              } else if (event.data === window.YT.PlayerState.PAUSED) {
+                setIsPlaying(false);
+                const time = playerRef.current?.getCurrentTime?.() || 0;
+                setCurrentPlaybackTime(time);
+              }
+            },
+          },
+        });
+      } catch {}
+    },
+    [currentVideoId],
+  );
+
+  // Load YouTube script and mount player when in youtube mode
+  useEffect(() => {
+    if (watchMode !== 'youtube') {
       if (playerRef.current && typeof playerRef.current.destroy === 'function') {
-        try { playerRef.current.destroy(); } catch {}
+        try {
+          playerRef.current.destroy();
+        } catch {}
         playerRef.current = null;
       }
+      if (playerContainerRef.current) {
+        playerContainerRef.current.innerHTML = '';
+      }
+      return;
+    }
 
-      playerRef.current = new window.YT.Player(iframeRef.current, {
-        events: {
-          onReady: (event: any) => {
-            if (startPosition > 0) {
-              try { event.target.seekTo(startPosition, true); } catch {}
-            }
-            if (autoPlay) {
-              try { event.target.playVideo(); } catch {}
-            } else {
-              try { event.target.pauseVideo(); } catch {}
-            }
-          },
-          onStateChange: (event: any) => {
-            if (isInternalUpdateRef.current) return;
-            if (event.data === window.YT.PlayerState.PLAYING) {
-              setIsPlaying(true);
-              const time = playerRef.current?.getCurrentTime?.() || 0;
-              setCurrentPlaybackTime(time);
-            } else if (event.data === window.YT.PlayerState.PAUSED) {
-              setIsPlaying(false);
-              const time = playerRef.current?.getCurrentTime?.() || 0;
-              setCurrentPlaybackTime(time);
-            }
-          },
-        },
-      });
-    } catch {}
-  }, []);
-
-  // Load YouTube script on mount
-  useEffect(() => {
     if (!window.YT) {
-      const tag = document.createElement('script');
-      tag.src = 'https://www.youtube.com/iframe_api';
-      const firstScriptTag = document.getElementsByTagName('script')[0];
-      firstScriptTag.parentNode?.insertBefore(tag, firstScriptTag);
-
+      const existingScript = document.querySelector(
+        'script[src="https://www.youtube.com/iframe_api"]',
+      );
+      if (!existingScript) {
+        const tag = document.createElement('script');
+        tag.src = 'https://www.youtube.com/iframe_api';
+        const firstScriptTag = document.getElementsByTagName('script')[0];
+        firstScriptTag?.parentNode?.insertBefore(tag, firstScriptTag);
+      }
       window.onYouTubeIframeAPIReady = () => {
         initYoutubePlayer(currentVideoId, initial.position, isPlaying);
       };
@@ -284,9 +314,13 @@ export const WatchPartyPanel: React.FC<WatchPartyPanelProps> = ({ roomId, partne
         try {
           playerRef.current.destroy();
         } catch {}
+        playerRef.current = null;
+      }
+      if (playerContainerRef.current) {
+        playerContainerRef.current.innerHTML = '';
       }
     };
-  }, []); // Run once on mount
+  }, [watchMode]);
 
   // Periodic timeline position tracker
   useEffect(() => {
@@ -448,7 +482,16 @@ export const WatchPartyPanel: React.FC<WatchPartyPanelProps> = ({ roomId, partne
     setIsPlaying(true);
     setVideoUrl('');
     saveStateLocally(id, title, true, 0);
-    setSyncStatus('Playing video for both of you ❤');
+    if (playerRef.current && typeof playerRef.current.loadVideoById === 'function') {
+      try {
+        playerRef.current.loadVideoById(id, 0);
+      } catch {
+        initYoutubePlayer(id, 0, true);
+      }
+    } else {
+      initYoutubePlayer(id, 0, true);
+    }
+    setSyncStatus('Playing video for both of you');
     setTimeout(() => setSyncStatus(null), 3000);
 
     sendIframeCommand('loadVideoById', [id, 0]);
@@ -538,32 +581,32 @@ export const WatchPartyPanel: React.FC<WatchPartyPanelProps> = ({ roomId, partne
 
   return (
     <div
-      className="flex flex-col h-full w-full max-w-5xl mx-auto rounded-lg bg-white border border-gray-200 shadow-xs overflow-y-auto relative p-4 sm:p-5 lg:p-6 space-y-4"
+      className="flex flex-col h-full w-full max-w-5xl mx-auto rounded-[16px] bg-white border border-[#E8E4DD] overflow-y-auto relative p-4 sm:p-5 lg:p-6 space-y-4"
       style={{ paddingBottom: 'max(16px, env(safe-area-inset-bottom))' }}
     >
       {/* ─── Watch Header ────────────────────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-3 border-b border-gray-200">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-3 border-b border-[#E8E4DD]">
         <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-md bg-gray-100 border border-gray-200 flex items-center justify-center text-gray-700">
+          <div className="w-10 h-10 rounded-[12px] bg-[#F5F0EB] border border-[#E8E4DD] flex items-center justify-center text-[#1B1A17]">
             <Tv className="w-4 h-4" />
           </div>
           <div>
             <div className="flex items-center gap-2 flex-wrap">
-              <h3 className="text-sm font-semibold text-gray-900">
+              <h3 className="text-[17px] font-semibold text-[#1B1A17]">
                 Watch Party
               </h3>
-              <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-gray-100 text-gray-700 border border-gray-200 flex items-center gap-1">
-                <Clock className="w-2.5 h-2.5 text-gray-500" />
+              <span className="text-[12px] font-mono px-2 py-0.5 rounded-[8px] bg-[#F5F0EB] text-[#1B1A17] border border-[#E8E4DD] flex items-center gap-1">
+                <Clock className="w-3 h-3 text-[#74706A]" />
                 <span>{formatTime(currentPlaybackTime)}</span>
               </span>
-              <div className="flex items-center bg-gray-100 p-0.5 rounded-md border border-gray-200 ml-1">
+              <div className="flex items-center bg-[#F5F0EB] p-0.5 rounded-[10px] border border-[#E8E4DD] ml-1">
                 <button
                   type="button"
                   onClick={() => setWatchMode('youtube')}
-                  className={`px-2.5 py-1 rounded text-[11px] font-medium transition-colors flex items-center gap-1 ${
+                  className={`px-2.5 py-1 rounded-[8px] text-[12px] font-medium transition-colors flex items-center gap-1 ${
                     watchMode === 'youtube'
-                      ? 'bg-white text-gray-900 shadow-xs'
-                      : 'text-gray-600 hover:text-gray-900'
+                      ? 'bg-white text-[#1B1A17] border border-[#E8E4DD]'
+                      : 'text-[#74706A] hover:text-[#1B1A17]'
                   }`}
                 >
                   <Tv className="w-3 h-3" />
@@ -572,10 +615,10 @@ export const WatchPartyPanel: React.FC<WatchPartyPanelProps> = ({ roomId, partne
                 <button
                   type="button"
                   onClick={() => setWatchMode('local')}
-                  className={`px-2.5 py-1 rounded text-[11px] font-medium transition-colors flex items-center gap-1 ${
+                  className={`px-2.5 py-1 rounded-[8px] text-[12px] font-medium transition-colors flex items-center gap-1 ${
                     watchMode === 'local'
-                      ? 'bg-white text-gray-900 shadow-xs'
-                      : 'text-gray-600 hover:text-gray-900'
+                      ? 'bg-white text-[#1B1A17] border border-[#E8E4DD]'
+                      : 'text-[#74706A] hover:text-[#1B1A17]'
                   }`}
                 >
                   <Radio className="w-3 h-3" />
@@ -583,9 +626,9 @@ export const WatchPartyPanel: React.FC<WatchPartyPanelProps> = ({ roomId, partne
                 </button>
               </div>
             </div>
-            <p className="text-[11px] text-slate-400 truncate max-w-[280px] sm:max-w-md">
+            <p className="text-[11px] text-[#74706A] truncate max-w-[280px] sm:max-w-md">
               {syncStatus ? (
-                <span className="text-gray-700 font-medium animate-pulse">{syncStatus}</span>
+                <span className="text-[#1B1A17] font-medium animate-pulse">{syncStatus}</span>
               ) : (
                 `Watching together with ${partnerName} • ${currentTitle}`
               )}
@@ -604,15 +647,15 @@ export const WatchPartyPanel: React.FC<WatchPartyPanelProps> = ({ roomId, partne
                   setVideoUrl(e.target.value);
                   setInputError(null);
                 }}
-                placeholder="Paste any YouTube link or Video ID..."
-                className="w-full bg-[#1C1224] border border-white/10 focus:border-gray-300 rounded-xl px-3.5 py-2 pl-9 pr-8 text-xs text-white placeholder-slate-500 focus:outline-none transition-all shadow-inner"
+                placeholder="Paste a YouTube video link..."
+                className="w-full h-11 bg-white border border-[#E8E4DD] focus:border-[#1B1A17] rounded-[12px] px-3.5 pl-9 pr-8 text-[13px] text-[#1B1A17] placeholder-[#74706A] focus:outline-none transition-colors"
               />
-              <Search className="w-4 h-4 text-slate-500 absolute left-3 top-2.5" />
+              <Search className="w-4 h-4 text-[#74706A] absolute left-3 top-3.5" />
               {videoUrl && (
                 <button
                   type="button"
                   onClick={() => setVideoUrl('')}
-                  className="absolute right-2.5 top-2.5 text-slate-400 hover:text-white p-0.5"
+                  className="absolute right-2.5 top-2.5 text-[#74706A] hover:text-[#1B1A17] p-0.5"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -621,14 +664,14 @@ export const WatchPartyPanel: React.FC<WatchPartyPanelProps> = ({ roomId, partne
             <button
               type="submit"
               disabled={!videoUrl.trim()}
-              className="px-4 py-2 rounded-xl bg-gradient-to-r bg-gray-900 bg-gray-900 hover:bg-gray-900 text-white text-xs font-semibold disabled:opacity-40 transition-all shadow-md shadow-xs active:scale-95 flex items-center gap-1.5 flex-shrink-0"
+              className="h-11 px-4 rounded-[14px] bg-[#1B1A17] hover:bg-[#32302D] text-white text-[13px] font-semibold disabled:opacity-40 transition-colors flex items-center gap-1.5 flex-shrink-0"
             >
               <Play className="w-3.5 h-3.5 fill-white" />
               <span>Play</span>
             </button>
           </form>
           {inputError && (
-            <p className="text-[11px] text-gray-700 mt-1.5 flex items-center gap-1 animate-in fade-in slide-in-from-top-1">
+            <p className="text-[11px] text-[#1B1A17] mt-1.5 flex items-center gap-1 animate-in fade-in slide-in-from-top-1">
               <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
               <span>{inputError}</span>
             </p>
@@ -641,28 +684,23 @@ export const WatchPartyPanel: React.FC<WatchPartyPanelProps> = ({ roomId, partne
       ) : (
         <>
       {/* ─── Synchronized Video Viewport ─────────────────────────────── */}
-      <div className="relative w-full aspect-video min-h-[200px] xs:min-h-[250px] sm:min-h-[380px] md:min-h-[440px] rounded-2xl overflow-hidden bg-black/95 border border-white/10 shadow-2xl flex items-center justify-center">
-        <iframe
-          ref={iframeRef}
-          key={currentVideoId}
-          src={`https://www.youtube.com/embed/${currentVideoId}?enablejsapi=1&autoplay=1&playsinline=1&rel=0&modestbranding=1`}
-          title="TogetherSpace YouTube Player"
-          className="w-full h-full absolute inset-0 border-0"
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
-          allowFullScreen
+      <div className="relative w-full aspect-video min-h-[200px] xs:min-h-[250px] sm:min-h-[380px] md:min-h-[440px] rounded-2xl overflow-hidden bg-black/95 border border-[#E8E4DD] flex items-center justify-center">
+        <div
+          ref={playerContainerRef}
+          className="w-full h-full absolute inset-0"
         />
       </div>
 
       {/* ─── Playback & Sync Control Bar ────────────────────────────── */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5 bg-[#191024] p-2.5 sm:p-3 rounded-2xl border border-white/5">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 bg-white p-2.5 sm:p-3 rounded-2xl border border-[#E8E4DD]">
         <div className="flex items-center flex-wrap gap-2">
           {/* Play / Pause Toggle Button */}
           <button
             onClick={handleTogglePlay}
-            className={`px-3 sm:px-3.5 py-2 rounded-xl text-white shadow-md transition-all transform active:scale-95 flex items-center gap-1.5 sm:gap-2 text-xs font-semibold ${
+            className={`px-3 sm:px-3.5 py-2 rounded-[12px] text-white transition-all active:scale-95 flex items-center gap-1.5 sm:gap-2 text-xs font-semibold ${
               isPlaying
-                ? 'bg-gradient-to-tr from-amber-600 bg-gray-900 shadow-amber-500/20'
-                : 'bg-gradient-to-tr bg-gray-900 bg-gray-900 hover:bg-gray-900 shadow-xs'
+                ? 'bg-[#C8553D] hover:bg-[#B44A34]'
+                : 'bg-[#1B1A17] hover:bg-[#32302D]'
             }`}
             title={isPlaying ? 'Pause for both' : 'Play for both'}
           >
@@ -682,10 +720,10 @@ export const WatchPartyPanel: React.FC<WatchPartyPanelProps> = ({ roomId, partne
           {/* Real-Time Timeline Resync Button */}
           <button
             onClick={handleResyncTimeline}
-            className="px-3 sm:px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-gray-700 border border-gray-300 hover:border-gray-300 transition-all flex items-center gap-1.5 text-xs font-medium active:scale-95 shadow-sm"
+            className="px-3 sm:px-3.5 py-2 rounded-xl bg-[#F5F0EB] hover:bg-[#F1ECE4] text-[#1B1A17] border border-gray-300 hover:border-gray-300 transition-all flex items-center gap-1.5 text-xs font-medium active:scale-95 shadow-sm"
             title="Sync partner's timeline to match your exact current second"
           >
-            <RotateCcw className="w-3.5 h-3.5 text-gray-700 animate-spin-hover" />
+            <RotateCcw className="w-3.5 h-3.5 text-[#1B1A17] animate-spin-hover" />
             <span><span className="hidden xs:inline">Sync </span>Timeline</span>
           </button>
 
@@ -694,7 +732,7 @@ export const WatchPartyPanel: React.FC<WatchPartyPanelProps> = ({ roomId, partne
             href={`https://www.youtube.com/watch?v=${currentVideoId}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white border border-white/5 transition-all flex items-center gap-1 text-xs"
+            className="p-2 rounded-xl bg-[#F5F0EB] hover:bg-[#F1ECE4] text-[#74706A] hover:text-[#1B1A17] border border-[#E8E4DD] transition-all flex items-center gap-1 text-xs"
             title="Open on YouTube in a new tab"
           >
             <ExternalLink className="w-3.5 h-3.5" />
@@ -704,8 +742,8 @@ export const WatchPartyPanel: React.FC<WatchPartyPanelProps> = ({ roomId, partne
 
         {/* Sync Info Pill */}
         <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1.5 text-xs text-gray-700 bg-gray-900 px-2.5 sm:px-3 py-1.5 rounded-xl border border-gray-300 font-medium">
-            <Users className="w-3.5 h-3.5 text-gray-700" />
+          <div className="flex items-center gap-1.5 text-xs text-[#1B1A17] bg-[#F5F0EB] px-3 py-1.5 rounded-full border border-[#E8E4DD] font-medium">
+            <Users className="w-3.5 h-3.5 text-[#1B1A17]" />
             <span>Synced <span className="hidden sm:inline">with {partnerName}</span> ({formatTime(currentPlaybackTime)})</span>
           </div>
         </div>
@@ -713,8 +751,8 @@ export const WatchPartyPanel: React.FC<WatchPartyPanelProps> = ({ roomId, partne
 
       {/* ─── Curated Romantic & Relaxing Video Presets ──────────────── */}
       <div>
-        <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-300 mb-2.5">
-          <Film className="w-3.5 h-3.5 text-gray-700" />
+        <div className="flex items-center gap-1.5 text-xs font-semibold text-[#1B1A17] mb-2.5">
+          <Film className="w-3.5 h-3.5 text-[#1B1A17]" />
           <span>Quick Vibes for You & {partnerName}</span>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
@@ -727,8 +765,8 @@ export const WatchPartyPanel: React.FC<WatchPartyPanelProps> = ({ roomId, partne
                 onClick={() => handleLoadVideo(undefined, preset.id, preset.title)}
                 className={`p-3 rounded-2xl border text-left text-xs transition-all transform hover:scale-[1.01] flex items-center justify-between group ${
                   isCurrent
-                    ? 'bg-gray-900 border-gray-300 text-white shadow-sm'
-                    : 'bg-[#191024] border-white/5 hover:border-gray-300 text-slate-300 hover:text-white'
+                    ? 'bg-[#F5F0EB] border-[#C8553D]/40 text-[#1B1A17]'
+                    : 'bg-white border-[#E8E4DD] hover:border-gray-300 text-[#1B1A17] hover:text-[#1B1A17]'
                 }`}
               >
                 <div className="flex items-center gap-2.5 truncate pr-2">
@@ -736,14 +774,14 @@ export const WatchPartyPanel: React.FC<WatchPartyPanelProps> = ({ roomId, partne
                     className={`w-7 h-7 rounded-xl flex items-center justify-center flex-shrink-0 ${
                       isCurrent
                         ? 'bg-gray-900 text-white'
-                        : 'bg-white/5 text-slate-400 group-hover:text-gray-700 group-hover:bg-gray-900'
+                        : 'bg-[#F5F0EB] text-[#74706A] group-hover:text-[#1B1A17] group-hover:bg-[#E8E4DD]'
                     }`}
                   >
                     <Icon className="w-3.5 h-3.5" />
                   </div>
                   <div className="truncate">
                     <p className="truncate font-medium leading-tight">{preset.title}</p>
-                    <span className="text-[10px] text-slate-500 group-hover:text-gray-700 font-mono">
+                    <span className="text-[10px] text-[#74706A] group-hover:text-[#1B1A17] font-mono">
                       {preset.tag}
                     </span>
                   </div>
@@ -751,8 +789,8 @@ export const WatchPartyPanel: React.FC<WatchPartyPanelProps> = ({ roomId, partne
                 <Play
                   className={`w-3.5 h-3.5 flex-shrink-0 transition-opacity ${
                     isCurrent
-                      ? 'fill-gray-900 text-gray-700 opacity-100'
-                      : 'opacity-0 group-hover:opacity-100 text-slate-400 group-hover:text-gray-700'
+                      ? 'fill-gray-900 text-[#1B1A17] opacity-100'
+                      : 'opacity-0 group-hover:opacity-100 text-[#74706A] group-hover:text-[#1B1A17]'
                   }`}
                 />
               </button>

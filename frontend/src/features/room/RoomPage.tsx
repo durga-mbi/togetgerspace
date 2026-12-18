@@ -110,7 +110,7 @@ export const RoomPage: React.FC = () => {
   const isPartnerOnline = partnerStatus === 'online' || isPartnerInRoom;
 
   return (
-    <div className="h-[100dvh] w-screen bg-[#F9FAFB] text-gray-900 flex flex-col overflow-hidden">
+    <div className="h-[100dvh] w-screen bg-[#FBFAF8] text-[#1B1A17] flex flex-col overflow-hidden">
       <LoveNudgeOverlay />
       <CameraRecorder
         roomId={roomId}
@@ -125,12 +125,12 @@ export const RoomPage: React.FC = () => {
       />
 
       {/* ─── Top Navbar ─────────────────────────────────────────────── */}
-      <header className="sticky top-0 z-30 border-b border-gray-200 bg-white px-4 lg:px-8 py-2.5 flex items-center justify-between flex-shrink-0 gap-2">
+      <header className="sticky top-0 z-30 border-b border-[#E8E4DD] bg-white px-4 lg:px-8 py-2.5 flex items-center justify-between flex-shrink-0 gap-2">
         {/* Left: Back & Room Info */}
         <div className="flex items-center gap-3">
           <button
             onClick={() => navigate('/dashboard')}
-            className="p-2 rounded-md bg-white hover:bg-gray-100 text-gray-600 hover:text-gray-900 transition-colors border border-gray-200"
+            className="w-10 h-10 rounded-[12px] bg-white hover:bg-[#F5F0EB] text-[#1B1A17] flex items-center justify-center transition-colors border border-[#E8E4DD]"
             title="Back to Dashboard"
           >
             <ArrowLeft className="w-4 h-4" />
@@ -138,25 +138,25 @@ export const RoomPage: React.FC = () => {
 
           <div>
             <div className="flex items-center gap-2">
-              <Logo size={18} className="text-gray-900" />
-              <h1 className="text-base font-semibold text-gray-900 tracking-tight">
+              <Logo size={18} className="text-[#1B1A17]" />
+              <h1 className="font-headline text-[18px] font-medium text-[#1B1A17] tracking-tight">
                 Our Space
               </h1>
               <span
-                className={`flex items-center gap-1.5 text-[11px] font-medium px-2 py-0.5 rounded border ${
+                className={`flex items-center gap-1.5 text-[11px] font-semibold px-2 py-0.5 rounded-full border ${
                   inRoom
-                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                    : 'bg-amber-50 text-amber-700 border-amber-200'
+                    ? 'bg-[#FFEDE9] text-[#C8553D] border-[#C8553D]/25'
+                    : 'bg-[#FBF5EA] text-[#A26B1C] border-[#A26B1C]/25'
                 }`}
               >
                 {inRoom ? (
                   <>
-                    <Radio className="w-3 h-3 text-emerald-600" />
+                    <Radio className="w-3 h-3 text-[#C8553D]" />
                     LIVE
                   </>
                 ) : (
                   <>
-                    <Wifi className="w-3 h-3 text-amber-600" />
+                    <Wifi className="w-3 h-3 text-[#A26B1C]" />
                     Connecting...
                   </>
                 )}
@@ -164,39 +164,39 @@ export const RoomPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowTerms(true)}
-                className="text-[11px] font-medium px-2 py-0.5 rounded bg-gray-100 hover:bg-gray-200 text-gray-700 border border-gray-200 transition-colors"
+                className="text-[11px] font-medium px-2 py-0.5 rounded-[8px] bg-[#F5F0EB] hover:bg-[#F1ECE4] text-[#1B1A17] border border-[#E8E4DD] transition-colors"
                 title="Terms & Conditions"
               >
                 TC
               </button>
             </div>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-[#74706A]">
               {user?.name} & {partnerName}
             </p>
           </div>
         </div>
 
         {/* Center: Partner Presence Pill */}
-        <div className="hidden md:flex items-center gap-2.5 bg-gray-50 border border-gray-200 rounded-full px-3.5 py-1.5">
+        <div className="hidden md:flex items-center gap-2.5 bg-[#F5F0EB] border border-[#E8E4DD] rounded-full px-3.5 py-1.5">
           <div className="relative">
-            <div className="w-7 h-7 rounded-full bg-gray-900 flex items-center justify-center text-xs font-semibold text-white">
+            <div className="w-7 h-7 rounded-full bg-[#1B1A17] flex items-center justify-center text-xs font-semibold text-white">
               {partnerName.charAt(0)}
             </div>
             <span
               className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-white ${
                 isPartnerInRoom
-                  ? 'bg-emerald-500'
+                  ? 'bg-[#C8553D]'
                   : isPartnerOnline
-                  ? 'bg-amber-500'
-                  : 'bg-gray-400'
+                  ? 'bg-[#2E7D4F]'
+                  : 'bg-[#74706A]'
               }`}
             />
           </div>
 
           <div className="text-left">
             <div className="flex items-center gap-1.5">
-              <span className="text-xs font-medium text-gray-900">{partnerName}</span>
-              <span className="text-[11px] text-gray-500">
+              <span className="text-xs font-medium text-[#1B1A17]">{partnerName}</span>
+              <span className="text-[11px] text-[#74706A]">
                 {isPartnerInRoom
                   ? '• In room'
                   : isPartnerOnline
@@ -205,7 +205,7 @@ export const RoomPage: React.FC = () => {
               </span>
             </div>
             {partnerCustomStatus && (
-              <p className="text-[11px] text-gray-600 truncate max-w-[140px]">
+              <p className="text-[11px] text-[#74706A] truncate max-w-[140px]">
                 {partnerCustomEmoji} {partnerCustomStatus}
               </p>
             )}
@@ -214,10 +214,9 @@ export const RoomPage: React.FC = () => {
 
         {/* Right: Actions (Heartbeat Nudge) */}
         <div className="flex items-center gap-2">
-          {/* Heartbeat / Love Nudge Button */}
           <button
             onClick={handleSendNudge}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium text-white bg-gray-900 hover:bg-gray-800 active:scale-95 transition-all"
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-[14px] text-xs font-semibold text-white bg-[#1B1A17] hover:bg-[#32302D] active:scale-[0.98] transition-all"
           >
             <Heart className="w-3.5 h-3.5" />
             <span className="hidden xs:inline">Send Nudge</span>
@@ -225,9 +224,9 @@ export const RoomPage: React.FC = () => {
         </div>
       </header>
 
-      {/* ─── Focused 2-Tab Segmented Switcher (Chat & Watch) ────────── */}
-      <div className="sticky top-[49px] lg:top-[57px] z-20 border-b border-gray-200 bg-white px-4 py-2 flex items-center justify-center flex-shrink-0">
-        <div className="grid grid-cols-2 gap-1 p-1 bg-gray-100 rounded-lg border border-gray-200 max-w-sm w-full">
+      {/* ─── Focused 2-Tab Switcher (Chat & Watch) ──────────────────── */}
+      <div className="relative z-20 border-b border-[#E8E4DD] bg-white px-4 flex items-center justify-center flex-shrink-0">
+        <div role="tablist" className="flex w-full max-w-sm">
           {[
             { id: 'chat', label: 'Chat', fullLabel: 'Chat', icon: MessageCircle },
             { id: 'watch', label: 'Watch', fullLabel: 'Watch Party', icon: Tv },
@@ -237,11 +236,13 @@ export const RoomPage: React.FC = () => {
             return (
               <button
                 key={tab.id}
+                role="tab"
+                aria-selected={isActive}
                 onClick={() => setActiveTab(tab.id as 'chat' | 'watch')}
-                className={`flex items-center justify-center gap-2 py-1.5 px-3 rounded-md text-xs font-medium transition-colors ${
+                className={`flex-1 flex items-center justify-center gap-2 py-3 px-3 border-b-2 text-[14px] font-semibold transition-colors whitespace-nowrap ${
                   isActive
-                    ? 'bg-white text-gray-900 shadow-xs border border-gray-200'
-                    : 'text-gray-600 hover:text-gray-900'
+                    ? 'border-[#C8553D] text-[#1B1A17]'
+                    : 'border-transparent text-[#74706A] hover:text-[#1B1A17]'
                 }`}
               >
                 <Icon className="w-4 h-4" />

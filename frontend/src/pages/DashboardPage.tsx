@@ -284,9 +284,9 @@ const CoupledView: React.FC<CoupledViewProps> = ({ coupleData, onEnterRoom }) =>
       <style>{`
         .coupled-view { display: flex; flex-direction: column; align-items: center; text-align: center; gap: clamp(20px,4vw,40px); }
         .eyebrow { color: var(--color-text-muted); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; margin-bottom: 8px; }
-        .coupled-title { font-family: 'Outfit',sans-serif; font-size: clamp(30px,6vw,56px); font-weight: 800; letter-spacing: -.03em; color: var(--color-text-primary); }
+        .coupled-title { font-family: 'Fraunces', Georgia, serif; font-size: clamp(28px,6vw,44px); font-weight: 500; letter-spacing: -.02em; color: var(--color-text-primary); }
         .partner-card { padding: clamp(24px,5vw,40px) clamp(28px,6vw,56px); display: flex; flex-direction: column; align-items: center; gap: 14px; width: 100%; max-width: 320px; }
-        .partner-name { font-family: 'Outfit',sans-serif; font-size: 20px; font-weight: 700; color: var(--color-text-primary); margin-bottom: 4px; }
+        .partner-name { font-family: 'DM Sans', sans-serif; font-size: 18px; font-weight: 600; color: var(--color-text-primary); margin-bottom: 4px; }
       `}</style>
     </div>
   );
@@ -381,15 +381,14 @@ const UncoupledView: React.FC<UncoupledViewProps> = ({
       <style>{`
         .uncoupled-view { display: flex; flex-direction: column; align-items: center; gap: clamp(24px,5vw,48px); width: 100%; }
         .eyebrow-u { color: var(--color-text-muted); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; margin-bottom: 10px; }
-        .uncoupled-title { font-family:'Outfit',sans-serif; font-size: clamp(24px,5vw,48px); font-weight: 800; letter-spacing: -.03em; color: var(--color-text-primary); margin-bottom: 12px; }
-        .uncoupled-sub { color: var(--color-text-secondary); font-size: clamp(14px,2vw,16px); max-width: 400px; margin: 0 auto; line-height: 1.6; }
+        .uncoupled-title { font-family: 'Fraunces', Georgia, serif; font-size: clamp(24px,5vw,38px); font-weight: 500; letter-spacing: -.02em; color: var(--color-text-primary); margin-bottom: 12px; }
+        .uncoupled-sub { color: var(--color-text-secondary); font-size: clamp(14px,2vw,15px); max-width: 400px; margin: 0 auto; line-height: 1.6; }
         .couple-panels { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; width: 100%; max-width: 740px; }
-        .couple-panel { padding: clamp(20px,4vw,32px); transition: box-shadow var(--duration-normal) var(--ease-out-quart), transform var(--duration-normal) var(--ease-out-quart); }
-        .couple-panel:hover { transform: translateY(-2px); }
+        .couple-panel { padding: clamp(20px,4vw,32px); }
         .panel-icon { width: 40px; height: 40px; border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; margin-bottom: 14px; background: var(--color-base-800); border: 1px solid var(--color-border); color: var(--color-text-primary); }
-        .panel-title { font-family:'Outfit',sans-serif; font-size: 17px; font-weight: 700; color: var(--color-text-primary); margin-bottom: 6px; }
-        .panel-desc { font-size: 13px; color: var(--color-text-secondary); line-height: 1.6; }
-        .code-display { background: var(--color-base-800); border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: 14px; font-family: monospace; font-size: clamp(18px,5vw,26px); font-weight: 700; letter-spacing: .2em; color: var(--color-text-primary); text-align: center; word-break: break-all; }
+        .panel-title { font-family: 'DM Sans', sans-serif; font-size: 17px; font-weight: 600; color: var(--color-text-primary); margin-bottom: 6px; }
+        .panel-desc { font-size: 14px; color: var(--color-text-secondary); line-height: 1.5; }
+        .code-display { background: var(--color-base-800); border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: 14px; font-family: 'JetBrains Mono', monospace; font-size: 22px; font-weight: 600; letter-spacing: .18em; color: var(--color-text-primary); text-align: center; word-break: break-all; }
         @media (max-width: 600px) {
           .couple-panels { grid-template-columns: 1fr !important; max-width: 100%; }
         }
