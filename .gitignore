@@ -3,3 +3,12 @@ node_modules/
 .DS_Store
 dist/
 build/
+
+# Android / Capacitor build artifacts
+frontend/android/.gradle/
+frontend/android/app/build/
+frontend/android/capacitor-cordova-android-plugins/build/
+frontend/android/local.properties
+*.apk
+*.aab
+*.iml
